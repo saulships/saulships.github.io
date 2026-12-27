@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light" data-fs="std">
+<html lang="zh-CN" data-theme="light" data-fs="std" data-zh="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -260,6 +260,17 @@ html[data-theme="dark"] .quiz-audio audio{color-scheme:dark}
 .opt .key{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ctrl);display:inline-flex;align-items:center;justify-content:center;font-size:calc(13px * var(--fs));font-weight:600;color:var(--text2);margin-top:1px}
 .opt .ot{flex:1;min-width:0}
 .opt .ot-zh{display:block;margin-top:3px;font-size:calc(var(--qfs) - 3px);line-height:1.55;color:var(--text2)}
+html[data-zh="0"] .dir-zh,
+html[data-zh="0"] .stem-zh,
+html[data-zh="0"] .ot-zh,
+html[data-zh="0"] .script-zh{display:none!important}
+.zh-toggle{margin-left:auto;appearance:none;border:1px solid var(--accent-border);background:transparent;color:var(--accent);height:32px;padding:0 12px;border-radius:99px;font-size:calc(13px * var(--fs));font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;line-height:1;white-space:nowrap;transition:background 150ms var(--ease),color 150ms var(--ease),border-color 150ms var(--ease)}
+.zh-toggle:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.4;flex:none}
+.zh-toggle:active{filter:brightness(.94)}
+html[data-zh="1"] .zh-toggle{background:var(--accent);color:var(--on-action);border-color:var(--accent)}
+html[data-zh="1"] .zh-toggle:before{opacity:1}
+html[data-theme="dark"] .zh-toggle{color:#7db7ff;border-color:#7db7ff55}
+html[data-theme="dark"][data-zh="1"] .zh-toggle{background:#2f7fe0;color:#fff;border-color:#2f7fe0}
 .opt.sel{border-color:var(--accent);background:var(--accent-bg)}
 .opt.sel .key{background:var(--accent);color:#fff}
 .opt.ok{border-color:var(--green);background:var(--green-bg)}
@@ -623,7 +634,7 @@ function defaultExams(){
 function defaultState(){
   return {
     v:2,
-    set:{theme:'light', fs:'std', dailyN:20, exams:defaultExams()},
+    set:{theme:'light', fs:'std', dailyN:20, exams:defaultExams(), zh:false},
     q:{}, flow:[], sessions:[], daily:null, streak:{last:'',days:0}, session:null, lastResult:null, notes:{}, lastBackupAt:0
   };
 }
@@ -802,6 +813,7 @@ function normalizeState(raw){
     d.set.fs = normFs(raw.set.fs);
     d.set.dailyN = normDailyN(raw.set.dailyN);
     d.set.exams = normExams(raw.set.exams);
+    d.set.zh = !!raw.set.zh;
   }
   d.lastBackupAt = Math.max(0, Number(raw.lastBackupAt) || 0);
   if(!SUBJ_ORDER.every(function(s){ return SUB[s]; })) return defaultState();
@@ -1389,6 +1401,7 @@ function applySettings(){
   var dark = isDarkEffective();
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
   root.setAttribute('data-fs', normFs(state.set.fs));
+  root.setAttribute('data-zh', state.set.zh ? '1' : '0');
   var meta = document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content', dark ? '#101011' : '#fcfcfc');
 }
@@ -1679,6 +1692,11 @@ function curQ(){
 function listenGroup(q){
   return (q && q.listen && BANK.listening) ? (BANK.listening[q.listen] || null) : null;
 }
+function syncZhToggleState(){
+  var on = !!(state.set && state.set.zh);
+  var bs = document.querySelectorAll('.zh-toggle');
+  for(var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+}
 function applyAnswer(q, res){
   var S = state.session;
   if(!S || S.ans[q.id]) return;
@@ -1838,7 +1856,7 @@ function listenScriptHtml(q){
     var zhHtml = zm ? '<b>' + esc(zm[1]) + '：</b>' + esc(zm[2]) : esc(zh);
     return '<div class="script-item"><p class="script-en">' + en + '</p>' + (zh ? '<p class="script-zh">' + zhHtml + '</p>' : '') + '</div>';
   }).join('');
-  return '<details class="listen-script"' + (open ? ' open' : '') + '><summary>听力原文与译文</summary><div class="script-body">' + body + '</div></details>';
+  return '<details class="listen-script"' + (open ? ' open' : '') + '><summary>听力原文</summary><div class="script-body">' + body + '</div></details>';
 }
 function answerBlockHtml(q){
   var out = '';
@@ -1869,11 +1887,12 @@ function quizCached(key, html){
 }
 function quizBaseHtml(q, a, S, isMock, isCram){
   var html = '';
+  var lg = listenGroup(q);
   var chips = '<span class="chip accent">' + typeLabel(q) + '</span>';
   if(q.tag) chips += '<span class="chip ' + tagCls(q.tag) + '">' + esc(q.tag) + '</span>';
   if(q.flag) chips += '<span class="chip ' + flagCls(q.flag) + '">' + esc(q.flag) + '</span>';
+  if(lg && lg.dirZh) chips += '<button type="button" class="zh-toggle" data-act="toggle-zh" aria-pressed="' + (state.set.zh ? 'true' : 'false') + '" aria-label="显示或隐藏中文译文">译文</button>';
   html += '<div class="qchips">' + chips + '</div>';
-  var lg = listenGroup(q);
   if(lg && lg.dir) html += '<div class="dir-note"><b>Directions：</b>' + esc(lg.dir) + (lg.dirZh ? '<span class="dir-zh"><b>译文：</b>' + esc(lg.dirZh) + '</span>' : '') + '</div>';
   if(q.type === 'judge' && q.qual) html += '<div class="qual">提示：' + esc(q.qual) + '</div>';
   if(q.flag === '原作答答错' && q.orig) html += '<div class="qual">原作答：' + esc(q.orig) + '</div>';
@@ -2097,6 +2116,7 @@ function syncQuizDom(dir){
   }
   acts.innerHTML = quizActionsHtml();
   syncQuizAudio();
+  syncZhToggleState();
   var cnt = document.getElementById('quiz-count');
   if(cnt) cnt.textContent = (idx + 1) + '/' + len;
   syncQuizProgress(S);
@@ -2484,6 +2504,7 @@ function render(keepScroll){
   var isTab = MAIN.indexOf(route.name) >= 0;
   app.innerHTML = '<div class="shell r-' + route.name + ' ' + (isTab ? 'with-nav' : 'no-nav') + '">' + body + (isTab ? tabbar() : '') + '</div>' + dockNav();
   document.title = routeTitle() + ' · 复习答题';
+  syncZhToggleState();
   var key = currentKey();
   var changed = key !== lastKey || route.name !== LAST_ROUTE_NAME;
   if(keepScroll && key === lastKey){
@@ -2562,6 +2583,7 @@ function openSheet(title, bodyHtml, opts){
     '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"><div class="grab" aria-hidden="true"></div>' +
     '<div class="sheet-head"><div class="sheet-title" id="sheet-title">' + esc(title) + '</div><button type="button" class="round-btn" data-act="sheet-close" aria-label="关闭">' + ICON.close + '</button></div>' +
     '<div class="sheet-body">' + bodyHtml + '</div></div>';
+  syncZhToggleState();
   document.body.classList.add('modal-open');
   setBackgroundInert(true);
   var sh = root.querySelector('.sheet');
@@ -2833,12 +2855,13 @@ function importBackup(obj){
 function reviewQuestionHtml(q, w){
   var my = myLabel(q, w.my, w.peek);
   var html = '<div class="review-q">';
+  var rlg = listenGroup(q);
   var chips = '<span class="chip accent">' + typeLabel(q) + '</span>';
   if(q.tag) chips += '<span class="chip ' + tagCls(q.tag) + '">' + esc(q.tag) + '</span>';
   if(q.flag) chips += '<span class="chip ' + flagCls(q.flag) + '">' + esc(q.flag) + '</span>';
+  if(rlg && rlg.dirZh) chips += '<button type="button" class="zh-toggle" data-act="toggle-zh" aria-pressed="' + (state.set.zh ? 'true' : 'false') + '" aria-label="显示或隐藏中文译文">译文</button>';
   html += '<div class="qchips">' + chips + '</div>';
   if(q.flag === '已改正' && q.orig) html += '<div class="qual">原答案：' + esc(q.orig) + '</div>';
-  var rlg = listenGroup(q);
   if(rlg && rlg.dir) html += '<div class="dir-note"><b>Directions：</b>' + esc(rlg.dir) + (rlg.dirZh ? '<span class="dir-zh"><b>译文：</b>' + esc(rlg.dirZh) + '</span>' : '') + '</div>';
   html += '<div class="stem">' + fmt(q.stem) + '</div>';
   if(q.stemZh) html += '<div class="stem-zh">' + esc(q.stemZh) + '</div>';
@@ -3180,6 +3203,12 @@ function handleAct(act, el){
       toast(qs.star ? '已收藏' : '已取消收藏');
       break;
     }
+    case 'toggle-zh':
+      state.set.zh = !state.set.zh;
+      save();
+      applySettings();
+      syncZhToggleState();
+      break;
     case 'quiz-exit': {
       if(!S) { resetHome(); break; }
       if(S.mode === 'mock'){
