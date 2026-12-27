@@ -1,5 +1,5 @@
-/* 复习答题 PWA Service Worker：缓存优先，瞬间打开；发版靠 CACHE 版本号刷新 */
-const CACHE = 'fuxi-dati-v4';
+/* 复习答题 PWA Service Worker：导航网络优先，静态资源 stale-while-revalidate；缓存名随构建内容自动变化 */
+const CACHE = 'fuxi-dati-a1f4dd94b4';
 const PRECACHE = [
   './',
   './index.html',
@@ -35,17 +35,41 @@ self.addEventListener('fetch', function(event){
   var url = new URL(req.url);
   var scopePath = new URL(self.registration.scope).pathname;
   if(url.origin !== self.location.origin || url.pathname.indexOf(scopePath) !== 0) return;
+  var isNav = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0;
+  if(isNav){
+    event.respondWith(
+      caches.open(CACHE).then(function(cache){
+        return fetch(req, {cache: 'no-cache'}).then(function(res){
+          if(res && res.ok){
+            event.waitUntil(Promise.all([
+              cache.put('./index.html', res.clone()).catch(function(){}),
+              cache.put('./', res.clone()).catch(function(){})
+            ]));
+          }
+          return res;
+        }).catch(function(){
+          return cache.match('./index.html').then(function(hit){ return hit || cache.match('./'); }).then(function(hit){
+            return hit || new Response('离线状态下暂无缓存', {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
+          });
+        });
+      })
+    );
+    return;
+  }
   event.respondWith(
     caches.open(CACHE).then(function(cache){
       return cache.match(req, {ignoreSearch: true}).then(function(hit){
-        if(hit) return hit;
-        return fetch(req).then(function(res){
-          if(res && res.ok && res.type === 'basic') cache.put(req, res.clone());
-          return res;
-        }).catch(function(){
-          if(req.mode === 'navigate'){
-            return cache.match('./index.html').then(function(shell){ return shell || cache.match('./'); });
+        var netP = fetch(req).then(function(res){
+          if(res && res.ok && res.type === 'basic'){
+            event.waitUntil(cache.put(req, res.clone()).catch(function(){}));
           }
+          return res;
+        });
+        if(hit){
+          event.waitUntil(netP.catch(function(){}));
+          return hit;
+        }
+        return netP.catch(function(){
           return new Response('离线状态下暂无缓存', {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
         });
       });
