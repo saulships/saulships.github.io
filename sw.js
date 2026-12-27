@@ -1,5 +1,5 @@
-/* 复习答题 PWA Service Worker：网络优先，失败回退缓存 */
-const CACHE = 'fuxi-dati-v1';
+/* 复习答题 PWA Service Worker：缓存优先，瞬间打开；发版靠 CACHE 版本号刷新 */
+const CACHE = 'fuxi-dati-v2';
 const PRECACHE = [
   './',
   './index.html',
@@ -12,7 +12,9 @@ const PRECACHE = [
 
 self.addEventListener('install', function(event){
   event.waitUntil(
-    caches.open(CACHE).then(function(cache){ return cache.addAll(PRECACHE); }).then(function(){ return self.skipWaiting(); })
+    caches.open(CACHE).then(function(cache){
+      return cache.addAll(PRECACHE.map(function(u){ return new Request(u, {cache: 'reload'}); }));
+    }).then(function(){ return self.skipWaiting(); })
   );
 });
 
@@ -34,19 +36,18 @@ self.addEventListener('fetch', function(event){
   var scopePath = new URL(self.registration.scope).pathname;
   if(url.origin !== self.location.origin || url.pathname.indexOf(scopePath) !== 0) return;
   event.respondWith(
-    fetch(req).then(function(res){
-      if(res && res.ok && res.type === 'basic'){
-        var copy = res.clone();
-        caches.open(CACHE).then(function(cache){ cache.put(req, copy); });
-      }
-      return res;
-    }).catch(function(){
-      return caches.match(req, {ignoreSearch: true}).then(function(hit){
+    caches.open(CACHE).then(function(cache){
+      return cache.match(req, {ignoreSearch: true}).then(function(hit){
         if(hit) return hit;
-        if(req.mode === 'navigate'){
-          return caches.match('./index.html').then(function(shell){ return shell || caches.match('./'); });
-        }
-        return new Response('离线状态下暂无缓存', {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
+        return fetch(req).then(function(res){
+          if(res && res.ok && res.type === 'basic') cache.put(req, res.clone());
+          return res;
+        }).catch(function(){
+          if(req.mode === 'navigate'){
+            return cache.match('./index.html').then(function(shell){ return shell || cache.match('./'); });
+          }
+          return new Response('离线状态下暂无缓存', {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
+        });
       });
     })
   );
