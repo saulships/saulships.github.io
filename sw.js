@@ -1,5 +1,5 @@
 /* 复习答题 PWA Service Worker：缓存优先，瞬间打开；发版靠 CACHE 版本号刷新 */
-const CACHE = 'fuxi-dati-v3';
+const CACHE = 'fuxi-dati-v4';
 const PRECACHE = [
   './',
   './index.html',
