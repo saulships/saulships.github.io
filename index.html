@@ -2084,6 +2084,7 @@ function patchQuizReveal(){
 function syncQuizAudio(){
   var wrap = document.getElementById('quiz-audio');
   if(!wrap) return;
+  var S = state.session;
   var q = curQ();
   var g = listenGroup(q);
   if(!g || !g.audio){
@@ -2093,9 +2094,22 @@ function syncQuizAudio(){
     return;
   }
   wrap.hidden = false;
-  if(wrap.dataset.key === q.listen && wrap.querySelector('audio')) return;
+  var title = g.title;
+  if(q.listen && S && S.qids){
+    var total = 0, pos = 0;
+    for(var i = 0; i < S.qids.length; i++){
+      var xq = Q[S.qids[i]];
+      if(xq && xq.listen === q.listen){ total++; if(S.qids[i] === q.id) pos = total; }
+    }
+    if(total > 1) title += ' · 本段共' + total + '题 · 第' + pos + '题';
+  }
+  if(wrap.dataset.key === q.listen && wrap.querySelector('audio')){
+    var tt = wrap.querySelector('.audio-title');
+    if(tt && tt.textContent !== title) tt.textContent = title;
+    return;
+  }
   wrap.dataset.key = q.listen;
-  wrap.innerHTML = '<div class="audio-title">' + esc(g.title) + '</div><audio id="quiz-audio-el" controls preload="metadata" src="' + esc(g.audio) + '"></audio>';
+  wrap.innerHTML = '<div class="audio-title">' + esc(title) + '</div><audio id="quiz-audio-el" controls preload="metadata" src="' + esc(g.audio) + '"></audio>';
 }
 function syncQuizDom(dir){
   var S = state.session;
