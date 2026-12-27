@@ -286,6 +286,12 @@ html[data-theme="dark"] .opt.no .key{color:#0b0b0c}
 .work-input::placeholder{color:var(--text3)}
 .opt.dim{opacity:.5}
 .opt.static{cursor:default;box-shadow:none}
+.group-chips{margin-bottom:0}
+.gq{display:flex;flex-direction:column;gap:10px;padding-top:16px;border-top:1px solid var(--line);scroll-margin-top:150px}
+.gq-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gq-no{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:99px;background:var(--accent-bg);color:var(--accent);font-size:calc(13px * var(--fs));font-weight:700;font-variant-numeric:tabular-nums}
+.gq .verdict{padding:9px 12px;font-size:calc(14px * var(--fs))}
+.group-script{margin-top:2px}
 .verdict{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:calc(15px * var(--fs));font-weight:600;padding:11px 14px;border-radius:16px}
 .verdict.ok{background:var(--green-bg);color:var(--green)}
 .verdict.no{background:var(--red-bg);color:var(--red)}
@@ -1679,6 +1685,10 @@ function startSession(opts, replace){
     ans:{}, sel:{}, rev:{}, qt:{}, work:{}, activeMs:0, qStart:Date.now(), startedAt:Date.now(),
     mockKind:opts.mockKind || ''
   };
+  if(opts.mode !== 'mock'){
+    var g0 = groupBlockAt(state.session, state.session.idx);
+    if(g0) state.session.idx = g0.start;
+  }
   save();
   pushRoute({name:'quiz'}, !!replace);
   render();
@@ -1691,6 +1701,48 @@ function curQ(){
 }
 function listenGroup(q){
   return (q && q.listen && BANK.listening) ? (BANK.listening[q.listen] || null) : null;
+}
+function groupBlockAt(S, idx){
+  if(!S || S.mode === 'mock' || !S.qids || !S.qids.length) return null;
+  idx = Math.max(0, Math.min(S.qids.length - 1, parseInt(idx, 10) || 0));
+  var q = Q[S.qids[idx]];
+  if(!q || !q.listen) return null;
+  var key = q.listen, start = idx, end = idx;
+  while(start > 0){
+    var p = Q[S.qids[start - 1]];
+    if(!p || p.listen !== key) break;
+    start--;
+  }
+  while(end < S.qids.length - 1){
+    var n = Q[S.qids[end + 1]];
+    if(!n || n.listen !== key) break;
+    end++;
+  }
+  if(end - start + 1 < 2) return null;
+  var qs = [];
+  for(var i = start; i <= end; i++) qs.push(Q[S.qids[i]]);
+  return {start:start, end:end, key:key, qs:qs};
+}
+function curGroup(){
+  return state.session ? groupBlockAt(state.session, state.session.idx) : null;
+}
+function hasGroupedBlocks(S){
+  if(!S || S.mode === 'mock' || !S.qids) return false;
+  for(var i = 1; i < S.qids.length; i++){
+    var a = Q[S.qids[i - 1]], b = Q[S.qids[i]];
+    if(a && b && a.listen && a.listen === b.listen) return true;
+  }
+  return false;
+}
+function quizCountText(S){
+  var cg = groupBlockAt(S, S.idx);
+  if(cg) return (cg.start + 1) + '-' + (cg.end + 1) + '/' + S.qids.length;
+  return (S.idx + 1) + '/' + S.qids.length;
+}
+function quizCountAria(S){
+  var cg = groupBlockAt(S, S.idx);
+  if(cg) return '第' + (cg.start + 1) + '到' + (cg.end + 1) + '题，共' + S.qids.length + '题';
+  return '第' + (S.idx + 1) + '题，共' + S.qids.length + '题';
 }
 function syncZhToggleState(){
   var on = !!(state.set && state.set.zh);
@@ -1712,7 +1764,8 @@ function advance(){
   var S = state.session;
   if(!S) return;
   checkpointSession(S, S.mode === 'mock' ? S.qids[S.idx] : null);
-  S.idx++;
+  var cg = S.mode === 'mock' ? null : groupBlockAt(S, S.idx);
+  if(cg) S.idx = cg.end + 1; else S.idx++;
   S.qStart = Date.now();
   if(S.idx >= S.qids.length){ finishSession(); return; }
   saveSoon();
@@ -1742,6 +1795,139 @@ function patchOptionSelection(){
   var btn = document.querySelector('#quiz-actions [data-act="submit"]');
   if(btn) btn.disabled = !sel;
   syncQuizProgress(S);
+}
+function groupAllAnswered(cg, S){
+  return cg.qs.every(function(q){ return !!S.ans[q.id]; });
+}
+function groupAllSelected(cg, S){
+  return cg.qs.every(function(q){ return !!S.ans[q.id] || !!(S.sel && S.sel[q.id]); });
+}
+function groupResultHtml(q, a){
+  if(!a) return '';
+  var html = '';
+  if(q.mode === 'self'){
+    html = '<div class="verdict ' + (a.ok ? 'ok' : 'no') + '">' + (a.ok ? '答对了' : '没答对') + '<span class="vans">参考答案 ' + esc(preview(correctDisplay(q), 80)) + '</span></div>';
+  }else{
+    html = '<div class="verdict ' + (a.ok ? 'ok' : 'no') + '">' + (a.ok ? '回答正确' : '回答错误') + '<span class="vans">正确答案 ' + esc(correctDisplay(q)) + '</span></div>';
+  }
+  if(q.explain) html += '<div class="ablock"><div class="ablock-h">解析</div><div class="explain">' + fmt(q.explain) + '</div></div>';
+  return html;
+}
+function groupBodyHtml(cg, S){
+  var isCram = S.mode === 'cram';
+  var q0 = cg.qs[0];
+  var lg = listenGroup(q0);
+  var chips = '<span class="chip accent">本段' + cg.qs.length + '题</span>';
+  if(q0.tag) chips += '<span class="chip ' + tagCls(q0.tag) + '">' + esc(q0.tag) + '</span>';
+  if(lg && lg.dirZh) chips += '<button type="button" class="zh-toggle" data-act="toggle-zh" aria-pressed="' + (state.set.zh ? 'true' : 'false') + '" aria-label="显示或隐藏中文译文">译文</button>';
+  var html = '<div class="qchips group-chips">' + chips + '</div>';
+  if(lg && lg.dir) html += '<div class="dir-note"><b>Directions：</b>' + esc(lg.dir) + (lg.dirZh ? '<span class="dir-zh"><b>译文：</b>' + esc(lg.dirZh) + '</span>' : '') + '</div>';
+  var allDone = groupAllAnswered(cg, S);
+  cg.qs.forEach(function(q, i){
+    var a = S.ans[q.id];
+    html += '<section class="gq" data-qid="' + esc(q.id) + '">';
+    html += '<div class="gq-head"><span class="gq-no">第' + (i + 1) + '题</span></div>';
+    html += '<div class="stem">' + fmt(q.stem) + '</div>';
+    if(q.stemZh) html += '<div class="stem-zh">' + esc(q.stemZh) + '</div>';
+    if(q.mode === 'choice'){
+      html += '<div class="opts">' + q.opts.map(function(o){
+        return optionButtonHtml(q, o, o.k, a, S, false, isCram);
+      }).join('') + '</div>';
+    }else if(q.mode === 'judge' && q.ans){
+      var jopts = [{k:'T', t:'正确'}, {k:'F', t:'错误'}];
+      html += '<div class="opts">' + jopts.map(function(o){
+        return optionButtonHtml(q, {k:o.k, t:o.t}, o.k, a, S, false, isCram);
+      }).join('') + '</div>';
+    }
+    if(!isCram && a) html += groupResultHtml(q, a);
+    html += '</section>';
+  });
+  if(isCram || allDone){
+    var script = listenScriptHtml(q0);
+    if(script) html += '<div class="group-script">' + script + '</div>';
+  }
+  return html;
+}
+function groupActionsHtml(cg, S){
+  var isCram = S.mode === 'cram';
+  var allDone = groupAllAnswered(cg, S);
+  var last = cg.end >= S.qids.length - 1;
+  if(isCram){
+    if(allDone) return '<button class="btn primary block" data-act="next">' + (last ? '完成' : '下一段') + '</button>';
+    return '<button class="btn line danger" data-act="cram-no">不会</button><button class="btn primary" data-act="cram-yes">会了</button>';
+  }
+  if(allDone) return '<button class="btn primary block" data-act="next">' + (last ? '完成' : '下一段') + '</button>';
+  var canSubmit = groupAllSelected(cg, S);
+  return '<button class="btn line" data-act="gpeek">不会，看答案</button><button class="btn primary" data-act="gsubmit"' + (canSubmit ? '' : ' disabled') + '>提交本段</button>';
+}
+function patchGroupSelection(cg){
+  var S = state.session;
+  if(!S || !cg) return;
+  var blocks = document.querySelectorAll('#quiz-body .gq');
+  for(var i = 0; i < blocks.length; i++){
+    var qid = blocks[i].dataset.qid, q = Q[qid], a = S.ans[qid];
+    if(!q || a) continue;
+    var opts = blocks[i].querySelectorAll('.opt[data-act="opt"]');
+    for(var j = 0; j < opts.length; j++){
+      var key = opts[j].dataset.k;
+      var cls = optionCls(q, key, a, S, false, false);
+      opts[j].className = 'opt ' + cls;
+      opts[j].setAttribute('aria-pressed', cls.indexOf('sel') >= 0 ? 'true' : 'false');
+    }
+  }
+  var acts = document.getElementById('quiz-actions');
+  if(acts) acts.innerHTML = groupActionsHtml(cg, S);
+  syncQuizProgress(S);
+}
+function submitGroup(cg){
+  var S = state.session;
+  if(!S || !cg || S.mode === 'cram' || S.mode === 'mock') return;
+  var todo = cg.qs.filter(function(q){ return !S.ans[q.id]; });
+  if(!todo.length) return;
+  for(var i = 0; i < todo.length; i++){
+    if(!(S.sel && S.sel[todo[i].id])) return;
+  }
+  var ms = S.qStart ? clamp(Date.now() - S.qStart, 0, MAXY) : 0;
+  checkpointSession(S);
+  todo.forEach(function(q){
+    var sel = S.sel[q.id];
+    var ok = sel === q.ans;
+    S.ans[q.id] = {my:sel, ok:ok, peek:false, ms:ms};
+    delete S.sel[q.id];
+    applyGrade(q, ok, {mode:S.mode, my:sel, ms:ms, peek:false});
+  });
+  saveSoon();
+  if(!syncQuizDom(0)) render(true);
+  scrollTop0();
+}
+function peekGroup(cg){
+  var S = state.session;
+  if(!S || !cg || S.mode === 'cram' || S.mode === 'mock') return;
+  var todo = cg.qs.filter(function(q){ return !S.ans[q.id]; });
+  if(!todo.length) return;
+  var ms = S.qStart ? clamp(Date.now() - S.qStart, 0, MAXY) : 0;
+  checkpointSession(S);
+  todo.forEach(function(q){
+    delete S.sel[q.id];
+    S.ans[q.id] = {my:'', ok:false, peek:true, ms:ms};
+    applyGrade(q, false, {mode:S.mode, my:'', ms:ms, peek:true});
+  });
+  saveSoon();
+  if(!syncQuizDom(0)) render(true);
+  scrollTop0();
+}
+function cramGroupAnswer(cg, ok){
+  var S = state.session;
+  if(!S || !cg) return;
+  var ms = S.qStart ? clamp(Date.now() - S.qStart, 0, MAXY) : 0;
+  checkpointSession(S);
+  var my = ok ? '会' : '不会';
+  cg.qs.forEach(function(q){
+    if(S.ans[q.id]) return;
+    S.ans[q.id] = {my:my, ok:!!ok, peek:true, ms:ms};
+    applyGrade(q, !!ok, {mode:'cram', my:my, ms:ms, peek:true});
+  });
+  advance();
 }
 function mockSelect(q, key){
   var S = state.session;
@@ -1832,7 +2018,8 @@ function optionCls(q, key, a, S, isMock, isCram){
 }
 function optionButtonHtml(q, o, key, a, S, isMock, isCram){
   var cls = optionCls(q, key, a, S, isMock, isCram);
-  var pressed = isMock ? ((S.sel[q.id] || '').indexOf(key) >= 0) : !!(a && a.my && a.my.indexOf(key) >= 0);
+  var selCur = (S && S.sel && S.sel[q.id]) || '';
+  var pressed = isMock ? (selCur.indexOf(key) >= 0) : (a ? !!(a.my && a.my.indexOf(key) >= 0) : (selCur.indexOf(key) >= 0));
   var isJudge = q.mode === 'judge';
   var label = isJudge ? (key === 'T' ? '正确' : '错误') : (key + ' ' + stripMd(o.t) + (o.tZh ? '，' + o.tZh : ''));
   if(cls.indexOf('ok') >= 0) label += '，正确答案';
@@ -1841,7 +2028,7 @@ function optionButtonHtml(q, o, key, a, S, isMock, isCram){
   var inner = '<span class="key">' + (isJudge ? (key === 'T' ? '√' : '×') : esc(o.k)) + '</span><span class="ot">' + fmt(o.t) + (o.tZh ? '<span class="ot-zh">' + esc(o.tZh) + '</span>' : '') + '</span>';
   if(isCram) return '<div class="opt static ' + cls + '" role="group" aria-label="' + esc(label) + '">' + inner + '</div>';
   var dis = (!isMock && a) ? ' aria-disabled="true"' : '';
-  return '<button type="button" class="opt ' + cls + '" data-act="opt" data-k="' + key + '" aria-pressed="' + (pressed ? 'true' : 'false') + '"' + dis + ' aria-label="' + esc(label) + '">' + inner + '</button>';
+  return '<button type="button" class="opt ' + cls + '" data-act="opt" data-k="' + key + '" data-qid="' + esc(q.id) + '" aria-pressed="' + (pressed ? 'true' : 'false') + '"' + dis + ' aria-label="' + esc(label) + '">' + inner + '</button>';
 }
 function listenScriptHtml(q){
   var g = listenGroup(q);
@@ -1944,6 +2131,8 @@ function cramBodyHtml(q){
 function quizBodyHtml(){
   var S = state.session;
   if(!S) return '';
+  var cg = curGroup();
+  if(cg) return groupBodyHtml(cg, S);
   var q = curQ();
   if(!q) return '';
   if(S.mode === 'cram') return cramBodyHtml(q);
@@ -1965,6 +2154,7 @@ function prepareNextQuiz(){
   quizPrepTimer = 0;
   var S = state.session;
   if(!S || S.mode !== 'cram' || route.name !== 'quiz'){ QUIZ_PRE = null; return; }
+  if(hasGroupedBlocks(S)){ QUIZ_PRE = null; return; }
   var nid = S.qids[S.idx + 1];
   if(!nid){ QUIZ_PRE = null; return; }
   if(QUIZ_PRE && QUIZ_PRE.S === S && QUIZ_PRE.qid === nid) return;
@@ -1979,6 +2169,7 @@ function prepareNextQuiz(){
 function schedulePrepareNext(){
   var S = state.session;
   if(!S || S.mode !== 'cram' || route.name !== 'quiz') return;
+  if(hasGroupedBlocks(S)) return;
   if(window.requestIdleCallback){
     requestIdleCallback(prepareNextQuiz, {timeout:120});
   }else{
@@ -1989,6 +2180,8 @@ function schedulePrepareNext(){
 function quizActionsHtml(){
   var S = state.session;
   if(!S) return '';
+  var cg = curGroup();
+  if(cg) return groupActionsHtml(cg, S);
   var q = curQ();
   if(!q) return '';
   var len = S.qids.length, idx = S.idx;
@@ -2095,7 +2288,10 @@ function syncQuizAudio(){
   }
   wrap.hidden = false;
   var title = g.title;
-  if(q.listen && S && S.qids){
+  var cgAudio = curGroup();
+  if(cgAudio){
+    title += ' · 本段共' + cgAudio.qs.length + '题';
+  }else if(q.listen && S && S.qids){
     var total = 0, pos = 0;
     for(var i = 0; i < S.qids.length; i++){
       var xq = Q[S.qids[i]];
@@ -2118,9 +2314,13 @@ function syncQuizDom(dir){
   if(!body || !acts) return false;
   var q = curQ();
   if(!q) return false;
-  var len = S.qids.length, idx = S.idx;
+  var cg = curGroup();
+  var len = S.qids.length;
   var pre = QUIZ_PRE;
-  if(S.mode === 'cram' && pre && pre.S === S && pre.qid === q.id){
+  if(cg){
+    QUIZ_PRE = null;
+    body.innerHTML = groupBodyHtml(cg, S);
+  }else if(S.mode === 'cram' && pre && pre.S === S && pre.qid === q.id){
     QUIZ_PRE = null;
     if(body.replaceChildren) body.replaceChildren(pre.frag);
     else { body.textContent = ''; body.appendChild(pre.frag); }
@@ -2128,11 +2328,14 @@ function syncQuizDom(dir){
     body.innerHTML = quizBodyHtml();
     if(S.mode === 'cram') QUIZ_PRE = null;
   }
-  acts.innerHTML = quizActionsHtml();
+  acts.innerHTML = cg ? groupActionsHtml(cg, S) : quizActionsHtml();
   syncQuizAudio();
   syncZhToggleState();
   var cnt = document.getElementById('quiz-count');
-  if(cnt) cnt.textContent = (idx + 1) + '/' + len;
+  if(cnt){
+    cnt.textContent = quizCountText(S);
+    cnt.setAttribute('aria-label', quizCountAria(S));
+  }
   syncQuizProgress(S);
   var star = document.getElementById('quiz-star-btn');
   if(star){
@@ -2165,10 +2368,11 @@ function viewQuiz(){
   var len = S.qids.length, idx = S.idx;
   var st = state.q[q.id];
   var pct = quizProgressPct(S);
+  var cntText = quizCountText(S), cntAria = quizCountAria(S);
   var html = '<header class="topbar quiz-top">' +
     '<button class="round-btn" data-act="quiz-exit" aria-label="退出练习">' + ICON.close + '</button>' +
     '<h1 class="quiz-title">' + esc(S.title) + '</h1>' +
-    '<div class="quiz-count" id="quiz-count" aria-label="第' + (idx + 1) + '题，共' + len + '题">' + (idx+1) + '/' + len + '</div>' +
+    '<div class="quiz-count" id="quiz-count" aria-label="' + cntAria + '">' + cntText + '</div>' +
     '<button class="round-btn" id="quiz-star-btn" data-act="quiz-star" aria-label="' + (st && st.star ? '取消收藏' : '收藏') + '" aria-pressed="' + (st && st.star ? 'true' : 'false') + '">' + quizStarInner(q) + '</button>' +
     '<button class="round-btn" data-act="quiz-card" aria-label="答题卡">' + ICON.grid + '</button>' +
   '</header>';
@@ -2673,6 +2877,7 @@ function openCard(){
     S.qids.forEach(function(id){ if(S.ans[id] || (S.sel && S.sel[id])) selN++; });
     html += '<button type="button" class="btn primary block card-submit" data-act="mock-submit">交卷（已选' + selN + '/' + S.qids.length + '）</button>';
   }
+  var cgCard = S.mode === 'mock' ? null : groupBlockAt(S, S.idx);
   groups.forEach(function(g){
     html += '<div class="cgrid-g"><div class="cgrid-h">' + esc(shortSec(g.sec)) + ' · ' + g.items.length + '题</div><div class="cgrid">';
     html += g.items.map(function(i){
@@ -2680,8 +2885,10 @@ function openCard(){
       var cls = '', status = '未做';
       if(a){ cls = a.ok ? 'ok' : 'no'; status = a.ok ? (S.mode === 'cram' ? '会' : '对') : (S.mode === 'cram' ? '不会' : '错'); }
       else if(S.mode === 'mock' && S.sel && S.sel[id]){ cls = 'sel'; status = '已选'; }
-      if(i === S.idx) cls += ' cur';
-      return '<button type="button" class="cgrid-i ' + cls + '" data-act="jump" data-i="' + i + '" aria-label="第' + (i+1) + '题，' + status + (i === S.idx ? '，当前' : '') + '"' + (i === S.idx ? ' aria-current="step"' : '') + '>' + (i+1) + '</button>';
+      var isCur = cgCard ? (i >= cgCard.start && i <= cgCard.end) : (i === S.idx);
+      var isStep = i === S.idx;
+      if(isCur) cls += ' cur';
+      return '<button type="button" class="cgrid-i ' + cls + '" data-act="jump" data-i="' + i + '" aria-label="第' + (i+1) + '题，' + status + (isStep ? '，当前' : '') + '"' + (isStep ? ' aria-current="step"' : '') + '>' + (i+1) + '</button>';
     }).join('');
     html += '</div></div>';
   });
@@ -2917,7 +3124,21 @@ function startDaily(){
   startSession({s:s, qids:remaining, mode:d.cold ? 'diagnose' : 'recommend', title:d.cold ? ('摸底' + d.ids.length + '题') : '今日推荐 · ' + SUB[s].name});
 }
 function startCram(s){
-  var qs = BY_S[s].slice().sort(function(a,b){ return cramScore(b) - cramScore(a); });
+  var list = BY_S[s].slice(), qs;
+  if(s === 'eng'){
+    var groups = [], map = {};
+    list.forEach(function(q){
+      var k = q.listen || ('single:' + q.id);
+      if(!map[k]){ map[k] = {qs:[], score:0}; groups.push(map[k]); }
+      map[k].qs.push(q);
+      map[k].score = Math.max(map[k].score, cramScore(q));
+    });
+    groups.sort(function(a, b){ return b.score - a.score; });
+    qs = [];
+    groups.forEach(function(g){ qs = qs.concat(g.qs); });
+  }else{
+    qs = list.sort(function(a, b){ return cramScore(b) - cramScore(a); });
+  }
   startSession({s:s, qids:qs.map(function(q){ return q.id; }), mode:'cram', title:'背题 · ' + SUB[s].name});
 }
 function startSeq(s, idx){
@@ -3121,6 +3342,22 @@ function handleAct(act, el){
       drillSection(el.dataset.sec);
       break;
     case 'opt': {
+      var cgOpt = curGroup();
+      if(cgOpt && el.dataset.qid && Q[el.dataset.qid] && S && S.mode !== 'cram' && S.mode !== 'mock'){
+        var oq = Q[el.dataset.qid];
+        if(cgOpt.qs.some(function(x){ return x.id === oq.id; }) && !S.ans[oq.id]){
+          var gkey = el.dataset.k;
+          if(isMulti(oq)){
+            var gcur = S.sel[oq.id] || '';
+            S.sel[oq.id] = gcur.indexOf(gkey) >= 0 ? gcur.replace(gkey, '') : (gcur + gkey).split('').sort().join('');
+          }else{
+            S.sel[oq.id] = gkey;
+          }
+          saveSoon();
+          patchGroupSelection(cgOpt);
+        }
+        break;
+      }
       q = curQ();
       if(!q || !S || S.ans[q.id] || S.mode === 'cram' || q.mode === 'self') break;
       var key = el.dataset.k;
@@ -3141,6 +3378,16 @@ function handleAct(act, el){
         applyAnswer(q, {my:'', ok:false, peek:true});
       }
       break;
+    case 'gpeek': {
+      var cgPeek = curGroup();
+      if(cgPeek && S && S.mode !== 'cram' && S.mode !== 'mock') peekGroup(cgPeek);
+      break;
+    }
+    case 'gsubmit': {
+      var cgSub = curGroup();
+      if(cgSub && S && S.mode !== 'cram' && S.mode !== 'mock') submitGroup(cgSub);
+      break;
+    }
     case 'submit': {
       q = curQ();
       if(q && S && !S.ans[q.id] && isMulti(q)){
@@ -3169,10 +3416,16 @@ function handleAct(act, el){
       break;
     }
     case 'cram-yes':
-    case 'cram-no':
+    case 'cram-no': {
+      var cgCram = curGroup();
+      if(cgCram && S && S.mode === 'cram'){
+        cramGroupAnswer(cgCram, act === 'cram-yes');
+        break;
+      }
       q = curQ();
       if(q) cramAnswer(q, act === 'cram-yes');
       break;
+    }
     case 'next': {
       if(!S) break;
       q = curQ();
@@ -3196,7 +3449,8 @@ function handleAct(act, el){
       var ji = parseInt(el.dataset.i, 10);
       if(isNaN(ji) || ji < 0 || ji >= S.qids.length) break;
       checkpointSession(S, S.mode === 'mock' ? S.qids[S.idx] : null);
-      S.idx = ji; S.qStart = Date.now();
+      var jg = S.mode === 'mock' ? null : groupBlockAt(S, ji);
+      S.idx = jg ? jg.start : ji; S.qStart = Date.now();
       saveSoon(); closeSheet();
       if(!syncQuizDom(0)) render();
       scrollTop0();
