@@ -30,6 +30,11 @@
   --shadow-3:0 6px 16px 0 #11111229, 0 8px 32px 0 #1111121f;
   --fill-inverted:#111112; --on-inverted:#ffffff;
   --c-eng:#007a68; --c-mao:#0064d4; --c-yuan:#8523c6; --c-dai:#c65323;
+  /* ChatGPT Android 主界面导航对照（局部变量，不并入 muse 令牌） */
+  --sat:env(safe-area-inset-top,0px);
+  --topbar-h:calc(68px + var(--sat));
+  --nav-fg:#0d0d0d; --nav-muted:#8f8f8f; --nav-pill:#0d0d0d0d; --nav-hover:#0d0d0d0d;
+  --topbar-shadow:0 4px 14px #0d0d0d14, 0 10px 28px #0d0d0d0a;
   --ease:cubic-bezier(.4,0,.2,1);
   --col:600px; --sb:env(safe-area-inset-bottom,0px); --fs:1; --qfs:calc(16px * var(--fs));
 }
@@ -48,6 +53,8 @@ html[data-theme="dark"]{
   --shadow-3:0 6px 16px 0 #00000047, 0 8px 32px 0 #00000038;
   --fill-inverted:#ffffff; --on-inverted:#111112;
   --c-eng:#36d6b5; --c-mao:#4b93ff; --c-yuan:#c79bff; --c-dai:#f1916e;
+  --nav-fg:#ffffff; --nav-muted:#afafaf; --nav-pill:#ffffff1f; --nav-hover:#ffffff14;
+  --topbar-shadow:0 4px 14px #00000073, 0 10px 28px #00000040;
 }
 html[data-fs="std"]{--fs:1}
 html[data-fs="md"]{--fs:1.1}
@@ -63,10 +70,11 @@ body{
 button{font-family:inherit;color:inherit}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:focus:not(:focus-visible){outline:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 h1,h2,h3,p{margin:0}
 svg{display:block;flex:none}
 .shell{min-height:100vh;min-height:100dvh;max-width:var(--col);margin:0 auto;position:relative;background:var(--bg)}
-.shell.with-nav{padding-bottom:calc(66px + var(--sb))}
+.shell.with-nav{padding-bottom:calc(76px + var(--sb))}
 @media(min-width:768px){
   body{background:#f3f4f5}
   html[data-theme="dark"] body{background:#101011}
@@ -74,21 +82,28 @@ svg{display:block;flex:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* ===== 顶栏（60px，36px 圆钮，滚动后出现细分隔和淡出） ===== */
-.topbar{position:sticky;top:0;z-index:20;height:60px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:var(--bg)}
-.topbar:not(.quiz-top)::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--bg),transparent);opacity:0;pointer-events:none;transition:opacity 150ms var(--ease)}
-.topbar.scrolled{box-shadow:0 1px 0 var(--line)}
-.topbar.scrolled:not(.quiz-top)::after{opacity:.9}
-.tb-title{font-size:calc(20px * var(--fs));font-weight:600;letter-spacing:-.01em;padding-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.r-home .tb-title{font-size:calc(18px * var(--fs))}
-.tb-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
-.tb-l .tb-title{font-size:calc(17px * var(--fs));padding-left:2px}
-.tb-r{display:flex;align-items:center;gap:6px;flex:none}
+/* ===== 顶栏（ChatGPT Android 对照：44px 胶囊动作 / 14·12 内边距 / 200ms 投影） ===== */
+.topbar{position:sticky;top:0;z-index:20;min-height:var(--topbar-h);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + var(--sat)) 14px 12px;background:var(--bg);transition:box-shadow 200ms var(--ease)}
+.topbar.scrolled{box-shadow:var(--topbar-shadow)}
+.tb-title{font-size:calc(19px * var(--fs));font-weight:600;letter-spacing:-.01em;padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-home .tb-title{font-size:calc(19px * var(--fs))}
+.tb-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.tb-l .tb-title{font-size:calc(17px * var(--fs));padding-left:0}
+.tb-r{display:flex;align-items:center;gap:8px;flex:none}
 .round-btn{position:relative;width:36px;height:36px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;background:var(--btn-fill);color:var(--text2);box-shadow:var(--shadow);cursor:pointer;transition:filter 150ms var(--ease);flex:none}
 .round-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 .round-btn:active{filter:brightness(.94)}
 @media(hover:hover){.round-btn:hover{filter:brightness(.96)}}
 .round-btn svg{width:20px;height:20px}
+.topbar .round-btn{width:44px;height:44px;border-radius:999px;background:transparent;color:var(--nav-fg);box-shadow:none;filter:none;transition:background-color 150ms var(--ease),transform 150ms var(--ease)}
+.topbar .round-btn::after{inset:0;border-radius:999px}
+.topbar .round-btn:active{background:var(--nav-hover);transform:scale(.96);filter:none}
+@media(hover:hover){.topbar .round-btn:hover{background:var(--nav-hover);filter:none}}
+.topbar .round-btn svg{width:24px;height:24px}
+@media(min-width:600px){
+  .topbar{padding-top:calc(10px + var(--sat));padding-bottom:10px;padding-left:20px;padding-right:20px}
+  .topbar .round-btn{width:48px;height:48px}
+}
 
 /* ===== 页面与卡片 ===== */
 .page{padding:0 16px 12px;display:flex;flex-direction:column;gap:12px}
@@ -227,7 +242,7 @@ svg{display:block;flex:none}
 .miss-note{font-size:calc(13px * var(--fs));color:var(--amber);background:var(--amber-bg);border-radius:12px;padding:8px 12px}
 
 /* ===== 答题页 ===== */
-.quiz-top{display:flex;align-items:center;gap:8px;padding:0 12px;overflow:hidden}
+.quiz-top{display:flex;align-items:center;gap:8px;overflow:hidden}
 .quiz-head-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.25}
 .quiz-title{font-size:calc(15px * var(--fs));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quiz-count{font-size:calc(13px * var(--fs));font-weight:500;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -247,7 +262,7 @@ svg{display:block;flex:none}
 .dir-note{font-size:calc(13px * var(--fs));line-height:1.55;color:var(--text2);background:var(--ctrl);border-radius:12px;padding:8px 10px;overflow-wrap:anywhere}
 .dir-note b{color:var(--text);font-weight:600}
 .dir-zh{display:block;margin-top:4px;line-height:1.6;color:var(--text2)}
-.quiz-audio{position:sticky;top:60px;z-index:18;padding:10px 16px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.quiz-audio{position:sticky;top:var(--topbar-h);z-index:18;padding:10px 16px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
 .quiz-audio[hidden]{display:none}
 .audio-title{display:flex;align-items:center;gap:6px;font-size:calc(13px * var(--fs));font-weight:600;color:var(--text);margin-bottom:6px}
 .audio-title:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c-eng);flex:none}
@@ -425,18 +440,21 @@ html[data-theme="dark"] .dt{color-scheme:dark}
 .export-preview{margin-top:12px;width:100%;height:124px;resize:none;border-radius:12px;border:0;background:var(--ctrl);color:var(--text2);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:calc(13px * var(--fs));line-height:1.5;padding:10px;white-space:pre;overflow:auto}
 
 /* ===== 提示 ===== */
-#toast-root{position:fixed;left:0;right:0;bottom:calc(84px + var(--sb));display:flex;justify-content:center;z-index:60;pointer-events:none;padding:0 20px}
+#toast-root{position:fixed;left:0;right:0;bottom:calc(94px + var(--sb));display:flex;justify-content:center;z-index:60;pointer-events:none;padding:0 20px}
 .toast{background:var(--fill-inverted);color:var(--on-inverted);font-size:calc(14px * var(--fs));font-weight:500;padding:9px 16px;border-radius:999px;animation:toastIn 200ms var(--ease);max-width:100%;text-align:center}
 @keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-/* ===== 底部标签栏（52px + 安全区，4格：首页/题库/考点/我的） ===== */
-.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:var(--col);height:calc(52px + var(--sb));padding-bottom:var(--sb);display:flex;background:var(--bg);z-index:40}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:transparent;color:var(--text2);font-size:calc(13px * var(--fs));font-weight:500;cursor:pointer;padding:3px 0 1px;transition:color 150ms var(--ease)}
-.tab-ic{width:44px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;transition:background-color 150ms var(--ease)}
-.tab svg{width:22px;height:22px}
-.tab.on{color:var(--text);font-weight:600}
-.tab.on .tab-ic{background:var(--ctrl)}
-.tab:active{opacity:.7}
+/* ===== 底栏：ChatGPT Android 主标签栏对照（透明栏体 / 纯图标 78×59.7 / 单个 62×38 滑块） ===== */
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:var(--col);height:calc(59.7px + var(--sb));padding:0 24px var(--sb);display:flex;justify-content:center;background:transparent;z-index:40;pointer-events:none}
+.tabbar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(59.7px + var(--sb) + 16px);background:linear-gradient(to bottom,transparent,var(--bg) 42%);pointer-events:none;z-index:-1}
+.tabbar-inner{position:relative;display:flex;align-items:flex-start;gap:8px;width:100%;max-width:336px;height:59.7px;pointer-events:auto}
+.tab-slider{position:absolute;top:8.85px;left:0;width:62px;height:38px;border-radius:999px;background:var(--nav-pill);pointer-events:none;z-index:0;will-change:transform,width;transition:transform 260ms cubic-bezier(.2,0,0,1),width 260ms cubic-bezier(.2,0,0,1)}
+.tab-slider.no-trans{transition:none!important}
+.tab{position:relative;z-index:1;flex:1 1 0;min-width:0;height:59.7px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--nav-muted);padding:8.85px 0 12.85px;cursor:pointer;transition:color 180ms var(--ease);-webkit-tap-highlight-color:transparent}
+.tab-ic{width:24px;height:24px;display:flex;align-items:center;justify-content:center;transition:transform 150ms var(--ease)}
+.tab svg{width:24px;height:24px}
+.tab.on{color:var(--nav-fg)}
+.tab:active .tab-ic{transform:scale(.9)}
 /* ===== 知识点 ===== */
 .nsum{font-size:calc(13px * var(--fs));color:var(--text2);padding:0 4px;font-variant-numeric:tabular-nums}
 .nlist{display:flex;flex-direction:column;gap:8px}
@@ -510,7 +528,7 @@ html[data-theme="dark"] .dt{color-scheme:dark}
   .r-home .topbar{padding-left:max(24px,calc((100% - 1152px)/2 + 24px));padding-right:max(24px,calc((100% - 1152px)/2 + 24px))}
   .r-home .page{max-width:1152px;display:grid;grid-template-columns:minmax(0,1fr) 312px;column-gap:24px;align-items:start}
   .r-home .page > *{grid-column:1;min-width:0}
-  .r-home .exam-list{grid-column:2;grid-row:1 / span 12;align-self:start;position:sticky;top:76px}
+  .r-home .exam-list{grid-column:2;grid-row:1 / span 12;align-self:start;position:sticky;top:calc(var(--topbar-h) + 8px)}
 }
 
 /* ===== v2 修复 ===== */
@@ -589,7 +607,7 @@ details.note-sec>summary.note-h{margin:0}
 .note-toc[open]>summary::after{content:"收起"}
 .note-toc-list{margin:0 0 12px;padding:0;list-style:none;display:grid;gap:6px}
 .note-toc-list button{width:100%;min-height:44px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 12px;font-size:calc(14px * var(--fs));color:var(--text);cursor:pointer;line-height:1.45}
-.note-sec{scroll-margin-top:80px}
+.note-sec{scroll-margin-top:calc(var(--topbar-h) + 16px)}
 .note-toc-list button:active{background:var(--ctrl)}
 @media(max-width:360px){.exam-edit{flex-wrap:wrap;gap:6px}.exam-edit .dt{width:100%;max-width:100%}}
 #pwa-install{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);z-index:40;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#0b5fc2;color:#fff;font:inherit;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,100,212,.32);cursor:pointer}
@@ -650,6 +668,11 @@ var KEY = 'reviewH5_v1';
 var MODE_LABEL = {practice:'练习', recommend:'今日推荐', diagnose:'摸底', cram:'背题', wrong:'错题重练', mock:'模拟测验'};
 var FILTER_LABEL = {all:'全部', undone:'未做', wrong:'错题', star:'收藏', flag:'有标记'};
 var MAXY = 60*60*1000;
+var ALGO_VERSION = 3;
+var HALF_MIN = 0.2;
+var HALF_MAX = 90;
+var Y_DAY = 86400000;
+var WEAK_CACHE = null;
 var LOAD_NOTICE = '';
 var saveWarned = false;
 
@@ -658,9 +681,9 @@ function defaultExams(){
 }
 function defaultState(){
   return {
-    v:2,
+    v:3, algo:ALGO_VERSION,
     set:{theme:'light', fs:'std', dailyN:20, exams:defaultExams(), zh:false},
-    q:{}, flow:[], sessions:[], daily:null, streak:{last:'',days:0}, session:null, lastResult:null, notes:{}, lastBackupAt:0
+    q:{}, qc:{}, calib:{}, flow:[], sessions:[], daily:null, streak:{last:'',days:0}, session:null, lastResult:null, notes:{}, lastBackupAt:0
   };
 }
 function normTheme(t){ return (t === 'auto' || t === 'light' || t === 'dark') ? t : 'light'; }
@@ -684,24 +707,40 @@ function normExams(arr){
     return {id:de.id, name:de.name, time:found.time, label:de.label, bank:de.bank};
   });
 }
+function normQState(st, q){
+  var qn = Math.max(0, parseInt(st.n, 10) || 0);
+  return {
+    h:clamp(Number(st.h) || 1, HALF_MIN, HALF_MAX),
+    d:clamp(Number(st.d) || initDifficulty(q), 1, 10),
+    n:qn,
+    ok:Math.min(qn, Math.max(0, parseInt(st.ok, 10) || 0)),
+    wrong:Math.min(qn, Math.max(0, parseInt(st.wrong, 10) || 0)),
+    last:Number(st.last) || 0,
+    streak:Math.min(qn, Math.max(0, parseInt(st.streak, 10) || 0)),
+    lastOk:(st.lastOk === 0 || st.lastOk === 1) ? st.lastOk : null,
+    star:st.star ? 1 : 0,
+    peek:Math.max(0, parseInt(st.peek, 10) || 0),
+    slow:Math.max(0, parseInt(st.slow, 10) || 0),
+    fast:Math.max(0, parseInt(st.fast, 10) || 0),
+    lapse:Math.max(0, parseInt(st.lapse, 10) || 0),
+    ms:clamp(Number(st.ms) || 0, 0, MAXY),
+    lastG:clamp(parseInt(st.lastG, 10) || 0, 0, 4)
+  };
+}
+function replayFlow(flow){
+  var ctx = {q:{}, qc:{}, calib:{}};
+  flow.forEach(function(f){
+    var q = Q[f.qid];
+    if(!q) return;
+    var meta = {mode:f.mode, my:f.my, ms:f.ms, peek:!!f.peek};
+    if(f.mode === 'cram') gradeCramIn(ctx, q, !!f.ok, meta, f.t);
+    else gradeRealIn(ctx, q, !!f.ok, meta, f.t);
+  });
+  return ctx;
+}
 function normalizeState(raw){
   var d = defaultState();
   if(!raw || typeof raw !== 'object') return d;
-  if(raw.q && typeof raw.q === 'object'){
-    for(var k in raw.q){
-      if(!Object.prototype.hasOwnProperty.call(Q, k)) continue;
-      var st = raw.q[k];
-      if(!st || typeof st !== 'object') continue;
-      var qn = Math.max(0, parseInt(st.n, 10) || 0);
-      d.q[k] = {
-        h:Math.max(0.05, Number(st.h) || 1), n:qn,
-        ok:Math.min(qn, Math.max(0, parseInt(st.ok, 10) || 0)), wrong:Math.min(qn, Math.max(0, parseInt(st.wrong, 10) || 0)),
-        last:Number(st.last) || 0, streak:Math.min(qn, Math.max(0, parseInt(st.streak, 10) || 0)),
-        lastOk:(st.lastOk === 0 || st.lastOk === 1) ? st.lastOk : null,
-        star:st.star ? 1 : 0
-      };
-    }
-  }
   if(Array.isArray(raw.flow)){
     d.flow = raw.flow.filter(function(f){
       return f && typeof f === 'object' && typeof f.qid === 'string' && Q[f.qid] && typeof f.t === 'number' && isFinite(f.t) && typeof f.ok === 'number';
@@ -709,6 +748,91 @@ function normalizeState(raw){
       return {t:f.t, qid:f.qid, ok:f.ok ? 1 : 0, my:normStr(f.my, 200), ms:Math.max(0, Number(f.ms) || 0), peek:f.peek ? 1 : 0, mode:normMode(f.mode)};
     }).slice(-4000);
   }
+  var starMap = {};
+  if(raw.q && typeof raw.q === 'object'){
+    for(var sk in raw.q){
+      if(Object.prototype.hasOwnProperty.call(Q, sk) && raw.q[sk] && raw.q[sk].star) starMap[sk] = 1;
+    }
+  }
+  var migrated = false;
+  if(raw.algo === ALGO_VERSION && raw.q && typeof raw.q === 'object'){
+    for(var k in raw.q){
+      if(!Object.prototype.hasOwnProperty.call(Q, k)) continue;
+      var st = raw.q[k];
+      if(!st || typeof st !== 'object') continue;
+      d.q[k] = normQState(st, Q[k]);
+    }
+    if(raw.qc && typeof raw.qc === 'object'){
+      for(var ck in raw.qc){
+        if(!Object.prototype.hasOwnProperty.call(Q, ck)) continue;
+        var cv = raw.qc[ck];
+        if(!cv || typeof cv !== 'object') continue;
+        var cn = Math.max(0, parseInt(cv.n, 10) || 0);
+        d.qc[ck] = {
+          n:cn,
+          ok:Math.min(cn, Math.max(0, parseInt(cv.ok, 10) || 0)),
+          last:Number(cv.last) || 0,
+          streak:Math.min(cn, Math.max(0, parseInt(cv.streak, 10) || 0)),
+          lastOk:(cv.lastOk === 0 || cv.lastOk === 1) ? cv.lastOk : null,
+          h:clamp(Number(cv.h) || 0.6, 0.2, 14)
+        };
+      }
+    }
+    if(raw.calib && typeof raw.calib === 'object'){
+      SUBJ_ORDER.forEach(function(s){
+        var cl = raw.calib[s];
+        if(cl && typeof cl === 'object'){
+          d.calib[s] = {b:clamp(Number(cl.b) || 0, -0.35, 0.45), w:Math.min(80, Math.max(0, parseInt(cl.w, 10) || 0))};
+        }
+      });
+    }
+  }else{
+    migrated = true;
+    var qTotalN = 0, seenCnt = 0;
+    if(raw.q && typeof raw.q === 'object'){
+      for(var qk in raw.q){
+        if(!Object.prototype.hasOwnProperty.call(Q, qk) || !raw.q[qk] || typeof raw.q[qk] !== 'object') continue;
+        var qnTmp = Math.max(0, parseInt(raw.q[qk].n, 10) || 0);
+        if(qnTmp > 0) seenCnt++;
+        qTotalN += qnTmp;
+      }
+    }
+    var canReplay = d.flow.length > 0 && (qTotalN === 0 || d.flow.length >= Math.ceil(qTotalN * 0.6));
+    if(canReplay){
+      var replay = replayFlow(d.flow);
+      d.q = replay.q; d.qc = replay.qc; d.calib = replay.calib;
+    }else if(raw.q && typeof raw.q === 'object'){
+      for(var k2 in raw.q){
+        if(!Object.prototype.hasOwnProperty.call(Q, k2)) continue;
+        var st2 = raw.q[k2];
+        if(!st2 || typeof st2 !== 'object') continue;
+        var qn2 = Math.max(0, parseInt(st2.n, 10) || 0);
+        var conv = freshQ(Q[k2]);
+        conv.h = Math.max(0.05, Number(st2.h) || 1);
+        conv.n = qn2;
+        conv.ok = Math.min(qn2, Math.max(0, parseInt(st2.ok, 10) || 0));
+        conv.wrong = Math.min(qn2, Math.max(0, parseInt(st2.wrong, 10) || 0));
+        conv.last = Number(st2.last) || 0;
+        conv.streak = Math.min(qn2, Math.max(0, parseInt(st2.streak, 10) || 0));
+        conv.lastOk = (st2.lastOk === 0 || st2.lastOk === 1) ? st2.lastOk : null;
+        d.q[k2] = conv;
+      }
+      if(d.flow.length){
+        var cramOnly = {q:{}, qc:{}, calib:{}};
+        d.flow.forEach(function(f){
+          var fq = Q[f.qid];
+          if(fq && f.mode === 'cram') gradeCramIn(cramOnly, fq, !!f.ok, {mode:'cram', my:f.my, ms:f.ms, peek:!!f.peek}, f.t);
+        });
+        d.qc = cramOnly.qc;
+      }
+    }
+    for(var sid in starMap){
+      if(!d.q[sid]) d.q[sid] = freshQ(Q[sid]);
+      d.q[sid].star = 1;
+    }
+  }
+  d.algo = ALGO_VERSION;
+  WEAK_CACHE = null;
   if(Array.isArray(raw.sessions)){
     d.sessions = [];
     raw.sessions.slice(0, 200).forEach(function(x){
@@ -726,7 +850,7 @@ function normalizeState(raw){
       });
     });
   }
-  if(raw.daily && typeof raw.daily === 'object' && Array.isArray(raw.daily.ids)){
+  if(!migrated && raw.daily && typeof raw.daily === 'object' && Array.isArray(raw.daily.ids)){
     var dids = raw.daily.ids.filter(function(id){ return !!Q[id]; });
     d.daily = {
       date:String(raw.daily.date || ''), s:(SUB[raw.daily.s] ? raw.daily.s : 'mao'),
@@ -1030,58 +1154,233 @@ var ICON = {
   trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>', 20)
 };
 
-/* ================= 算法：半衰期记忆模型 ================= */
+/* ================= 算法：稳定度-难度记忆模型 ================= */
+function initDifficulty(q){
+  if(!q) return 5;
+  var d = 4.4;
+  if(q.s === 'dai') d += 1.2;
+  else if(q.s === 'yuan') d += 0.2;
+  if(q.mode === 'self') d += 1.3;
+  else if(q.mode === 'choice' && isMulti(q)) d += 0.9;
+  else if(q.mode === 'judge') d -= 0.6;
+  var len = stripMd(q.stem || '').length;
+  if(len > 110) d += 0.6;
+  else if(len < 45) d -= 0.2;
+  return clamp(d, 1.5, 9);
+}
+function freshQ(q){
+  return {h:1, d:initDifficulty(q), n:0, ok:0, wrong:0, last:0, streak:0, lastOk:null, star:0, peek:0, slow:0, fast:0, lapse:0, ms:0, lastG:0};
+}
 function ensureQ(id){
   var s = state.q[id];
-  if(!s){ s = {h:1, n:0, ok:0, wrong:0, last:0, streak:0, lastOk:null, star:0}; state.q[id] = s; }
+  if(!s){ s = freshQ(Q[id]); state.q[id] = s; }
   return s;
 }
-function Rof(st){
+function ensureQC(id){
+  var c = state.qc[id];
+  if(!c){ c = {n:0, ok:0, last:0, streak:0, lastOk:null, h:0.6}; state.qc[id] = c; }
+  return c;
+}
+function Rof(st, now){
   if(!st || !st.last) return 0;
-  var dt = Math.max(0, (Date.now() - st.last)/86400000);
+  var dt = Math.max(0, ((now == null ? Date.now() : now) - st.last)/Y_DAY);
   return Math.exp(-Math.LN2 * dt / Math.max(0.05, st.h));
+}
+function biasOf(s){
+  var c = state.calib && state.calib[s];
+  if(!c || !c.w || c.w < 4) return 0;
+  return clamp(c.b, -0.30, 0.40) * Math.min(1, c.w/16);
+}
+function Rnow(q){
+  var st = state.q[q.id];
+  if(!st || !st.n) return 0;
+  return clamp(Rof(st) - biasOf(q.s), 0.001, 1);
 }
 function dueOf(q){
   var st = state.q[q.id];
-  if(!st || !st.last) return 0;
-  return clamp((0.9 - Rof(st))/0.9, 0, 1);
+  if(!st || !st.n) return 0;
+  return clamp((0.92 - Rnow(q))/0.92, 0, 1);
 }
 function isMastered(q){
   var st = state.q[q.id];
-  return !!st && st.streak >= 3 && st.h >= 7 && Rof(st) >= 0.5;
+  return !!st && st.n >= 3 && st.streak >= 3 && st.h >= 7 && Rof(st) >= 0.5;
 }
 function shrinkW(n, ok){
   var raw = 1 - (ok + 1)/(n + 2);
   if(n < 5) raw = (n*raw + 5*0.5)/(n + 5);
   return clamp(raw, 0, 1);
 }
+function buildWeakCache(){
+  var subj = {}, sec = {};
+  SUBJ_ORDER.forEach(function(s){
+    var n = 0, ok = 0;
+    BY_S[s].forEach(function(q){
+      var st = state.q[q.id];
+      if(st && st.n){ n += st.n; ok += st.ok; }
+    });
+    subj[s] = shrinkW(n, ok);
+    SUB[s].sections.forEach(function(se){
+      var sn = 0, sok = 0;
+      BY_S[s].forEach(function(q){
+        if(q.sec !== se.id) return;
+        var st = state.q[q.id];
+        if(st && st.n){ sn += st.n; sok += st.ok; }
+      });
+      sec[se.id] = shrinkW(sn, sok);
+    });
+  });
+  return {subj:subj, sec:sec};
+}
 function subjWeak(s){
-  var n = 0, ok = 0;
-  BY_S[s].forEach(function(q){ var st = state.q[q.id]; if(st){ n += st.n; ok += st.ok; } });
-  return shrinkW(n, ok);
+  if(!WEAK_CACHE) WEAK_CACHE = buildWeakCache();
+  return WEAK_CACHE.subj[s] === undefined ? 0.5 : WEAK_CACHE.subj[s];
 }
 function secWeak(secId){
-  var n = 0, ok = 0;
-  BY_S[SEC[secId].s].forEach(function(q){ if(q.sec === secId){ var st = state.q[q.id]; if(st){ n += st.n; ok += st.ok; } } });
-  return shrinkW(n, ok);
+  if(!WEAK_CACHE) WEAK_CACHE = buildWeakCache();
+  return WEAK_CACHE.sec[secId] === undefined ? 0.5 : WEAK_CACHE.sec[secId];
+}
+function expectedMsOf(q, st){
+  if(st && st.ms) return st.ms;
+  if(q.mode === 'self') return 75000;
+  if(q.mode === 'choice'){
+    var base = q.s === 'dai' ? 45000 : 22000;
+    if(isMulti(q)) base *= 1.6;
+    if(q.listen) base = 18000;
+    return base;
+  }
+  return 14000;
+}
+function gradeOf(q, ok, peek, ms, st){
+  var self = q.mode === 'self';
+  if(!ok) return 1;
+  if(peek && !self) return 1;
+  if(self) return 3;
+  var exp = expectedMsOf(q, st);
+  var ratio = (ms > 0 && exp > 0) ? ms / exp : 1;
+  if(ratio < 0.5) return 4;
+  if(ratio > 1.8) return 2;
+  return 3;
+}
+function recordCalibIn(ctx, s, err){
+  var c = ctx.calib[s];
+  if(!c){ c = {b:0, w:0}; ctx.calib[s] = c; }
+  c.w = Math.min(80, (c.w || 0) + 1);
+  var alpha = Math.max(0.05, 1/(c.w + 5));
+  c.b = clamp((c.b || 0) + alpha*(clamp(err, -0.6, 0.6) - (c.b || 0)), -0.35, 0.45);
+}
+function ensureQIn(ctx, id){
+  var st = ctx.q[id];
+  if(!st){ st = freshQ(Q[id]); ctx.q[id] = st; }
+  return st;
+}
+function ensureQCIn(ctx, id){
+  var c = ctx.qc[id];
+  if(!c){ c = {n:0, ok:0, last:0, streak:0, lastOk:null, h:0.6}; ctx.qc[id] = c; }
+  return c;
+}
+function gradeRealIn(ctx, q, ok, meta, at){
+  var st = ensureQIn(ctx, q.id);
+  var now = at || Date.now();
+  var prevR = Rof(st, now);
+  var had = st.n > 0;
+  var self = q.mode === 'self';
+  var peek = !!meta.peek;
+  var ms = Math.max(0, Number(meta.ms) || 0);
+  var g = gradeOf(q, ok, peek, ms, st);
+  if(st.d == null) st.d = initDifficulty(q);
+  var d0 = initDifficulty(q);
+  var dEff = st.d;
+  if(had && !self && !peek) recordCalibIn(ctx, q.s, prevR - (ok ? 1 : 0));
+  if(g === 1){
+    st.d = clamp(dEff + 1.15*(3 - g) + 0.08*(d0 - dEff), 1, 10);
+    var shrink = (peek && !self) ? 0.36 : 0.28;
+    st.h = clamp(st.h * shrink, HALF_MIN, HALF_MAX);
+    if(had && (st.streak || 0) >= 2) st.lapse = Math.min(50, (st.lapse || 0) + 1);
+    st.streak = 0;
+  }else{
+    st.d = clamp(dEff + 1.05*(3 - g) + 0.08*(d0 - dEff), 1, 10);
+    var qFac = g === 4 ? 0.95 : (g === 2 ? 0.33 : 0.62);
+    var dFac = clamp(1.18 - 0.075*st.d, 0.4, 1.1);
+    var gain = qFac * dFac * (1 + 0.85*(1 - prevR));
+    st.h = clamp(st.h * (1 + gain), 0.5, HALF_MAX);
+    st.streak = (st.streak || 0) + 1;
+  }
+  st.n++;
+  if(ok) st.ok++; else st.wrong++;
+  if(peek && !self) st.peek = Math.min(9999, (st.peek || 0) + 1);
+  if(ok && !self){
+    if(g === 2) st.slow = Math.min(9999, (st.slow || 0) + 1);
+    if(g === 4) st.fast = Math.min(9999, (st.fast || 0) + 1);
+    if(ms > 0){
+      st.ms = st.ms ? Math.round(st.ms*0.7 + ms*0.3) : Math.round(ms);
+      st.ms = clamp(st.ms, 800, MAXY);
+    }
+  }
+  st.last = now;
+  st.lastOk = ok ? 1 : 0;
+  st.lastG = g;
+  st.h = Math.round(st.h*1000)/1000;
+  return st;
+}
+function cramConfIn(c, now){
+  if(!c || !c.last) return 0;
+  var dt = Math.max(0, ((now == null ? Date.now() : now) - c.last)/Y_DAY);
+  return Math.exp(-Math.LN2 * dt / Math.max(0.2, c.h || 0.6));
+}
+function gradeCramIn(ctx, q, ok, meta, at){
+  var c = ensureQCIn(ctx, q.id);
+  var now = at || Date.now();
+  var prev = cramConfIn(c, now);
+  if(ok){
+    c.h = clamp(Math.max(0.5, c.h || 0.6) * (1 + 0.7*(1 - prev)), 0.5, 14);
+    c.streak = (c.streak || 0) + 1;
+  }else{
+    c.h = Math.max(0.25, (c.h || 0.6) * 0.45);
+    c.streak = 0;
+  }
+  c.n++;
+  if(ok) c.ok++;
+  c.last = now;
+  c.lastOk = ok ? 1 : 0;
+  c.h = Math.round(c.h*1000)/1000;
+  return c;
 }
 function priorityOf(q){
   var st = state.q[q.id];
   var n = st ? st.n : 0;
-  var Due = dueOf(q);
-  var W = subjWeak(q.s);
-  var err = ((st ? st.wrong : 0) + 1)/(n + 2);
-  var New = n === 0 ? 1 : 0;
-  return (0.45*Due + 0.25*W + 0.15*err + 0.15*New) * urgency(q.s);
+  var risk = (st && n) ? clamp((0.92 - Rnow(q))/0.92, 0, 1) : 0;
+  var errRate = ((st ? st.wrong : 0) + 1) / (n + 2);
+  var peekRate = (n > 0) ? ((st.peek || 0) / (n + 1)) : 0;
+  var slowRate = (n > 0) ? ((st.slow || 0) / ((st.ok || 0) + 1)) : 0;
+  var lapseRate = Math.min(1, (st ? (st.lapse || 0) : 0) / 2);
+  var starRate = st && st.star ? 1 : 0;
+  var fragile = clamp(0.45*peekRate + 0.30*slowRate + 0.25*lapseRate + 0.25*starRate, 0, 1);
+  var newF = n === 0 ? 1 : 0;
+  var p = 0.42*risk + 0.16*secWeak(q.sec) + 0.10*subjWeak(q.s) + 0.10*errRate + 0.12*fragile + 0.10*newF;
+  return p * urgency(q.s);
 }
 function cramScore(q){
-  var st = state.q[q.id];
   var p = priorityOf(q);
-  if(st){
-    if(st.wrong > 0) p += 0.10;
-    if(st.n > 0 && st.streak === 0) p += 0.08;
+  var c = state.qc[q.id];
+  if(c && c.last){
+    var conf = cramConfIn(c, Date.now());
+    if(c.lastOk === 1) p -= 0.22*conf;
+    else p += 0.10;
   }
   return p;
+}
+function applyGrade(q, ok, meta){
+  var t = Date.now();
+  meta = meta || {};
+  if(meta.mode === 'cram') gradeCramIn(state, q, ok, meta, t);
+  else gradeRealIn(state, q, ok, meta, t);
+  state.flow.push({t:t, qid:q.id, ok:ok ? 1 : 0, my:meta.my || '', ms:Math.round(meta.ms || 0), peek:meta.peek ? 1 : 0, mode:meta.mode || 'practice'});
+  if(state.flow.length > 4000) state.flow.splice(0, state.flow.length - 4000);
+  if(state.daily && state.daily.s === q.s && state.daily.ids.indexOf(q.id) >= 0 && state.daily.done.indexOf(q.id) < 0){
+    state.daily.done.push(q.id);
+  }
+  tickStreak(t);
+  WEAK_CACHE = null;
 }
 
 /* ================= 考试与主攻科目 ================= */
@@ -1146,9 +1445,13 @@ function secStats(secId){
   return {total:total, done:done, n:n, acc:n ? Math.round(ok/n*100) : null};
 }
 function todayStats(){
-  var tk = dayKey(Date.now()), n = 0, ok = 0;
-  state.flow.forEach(function(f){ if(dayKey(f.t) === tk){ n++; if(f.ok) ok++; } });
-  return {n:n, ok:ok, acc:n ? Math.round(ok/n*100) : null};
+  var tk = dayKey(Date.now()), n = 0, ok = 0, realN = 0, realOk = 0;
+  state.flow.forEach(function(f){
+    if(dayKey(f.t) !== tk) return;
+    n++; if(f.ok) ok++;
+    if(f.mode !== 'cram'){ realN++; if(f.ok) realOk++; }
+  });
+  return {n:n, ok:ok, acc:realN ? Math.round(realOk/realN*100) : null};
 }
 function last7(){
   var arr = [], base = new Date(); base.setHours(0,0,0,0);
@@ -1169,26 +1472,6 @@ function tickStreak(t){
   st.days = st.last === y ? (st.days || 0) + 1 : 1;
   st.last = today;
   state.streak = st;
-}
-function applyGrade(q, ok, meta){
-  var t = Date.now();
-  var st = ensureQ(q.id);
-  var prevR = st.n ? Rof(st) : 1;
-  if(ok){
-    st.h = Math.max(0.5, st.h * (1 + 0.6*(1 + 0.6*(1 - prevR))));
-    st.streak = (st.streak || 0) + 1;
-  }else{
-    st.h = Math.max(0.25, st.h * 0.3);
-    st.streak = 0;
-  }
-  st.n++; if(ok) st.ok++; else st.wrong++;
-  st.last = t; st.lastOk = ok ? 1 : 0;
-  state.flow.push({t:t, qid:q.id, ok:ok ? 1 : 0, my:meta.my || '', ms:Math.round(meta.ms || 0), peek:meta.peek ? 1 : 0, mode:meta.mode || 'practice'});
-  if(state.flow.length > 4000) state.flow.splice(0, state.flow.length - 4000);
-  if(state.daily && state.daily.s === q.s && state.daily.ids.indexOf(q.id) >= 0 && state.daily.done.indexOf(q.id) < 0){
-    state.daily.done.push(q.id);
-  }
-  tickStreak(t);
 }
 
 /* ================= 今日推荐 / 冷启动 ================= */
@@ -1213,6 +1496,59 @@ function subjAttempts(s){
   BY_S[s].forEach(function(q){ var st = state.q[q.id]; if(st) n += st.n || 0; });
   return n;
 }
+function daysToExam(s){
+  var e = state.set.exams.filter(function(x){ return x.id === s; })[0];
+  if(!e) return 999;
+  var d = (parseAt(e.time) - Date.now())/Y_DAY;
+  return d < 0 ? 0 : d;
+}
+function isFragile(q){
+  var st = state.q[q.id];
+  if(!st || !st.n) return false;
+  return st.lastOk === 0 || (st.peek || 0) > 0 || (st.wrong || 0) > 0 || st.streak === 0;
+}
+function orderSessionIds(s, ids, mode){
+  if(!ids || ids.length < 2) return (ids || []).slice();
+  var scoreFn = mode === 'cram' ? cramScore : priorityOf;
+  if(s === 'eng'){
+    var ord = {}, units = [], byKey = {};
+    BY_S[s].forEach(function(q, i){ ord[q.id] = i; });
+    ids.forEach(function(id){
+      var q = Q[id];
+      if(!q) return;
+      var k = q.listen ? ('L:' + q.listen) : ('Q:' + id);
+      var u = byKey[k];
+      if(!u){ u = {ids:[], score:-1, ord: ord[id] == null ? 0 : ord[id]}; byKey[k] = u; units.push(u); }
+      u.ids.push(id);
+      if(ord[id] != null && ord[id] < u.ord) u.ord = ord[id];
+      var sc = scoreFn(q);
+      if(sc > u.score) u.score = sc;
+    });
+    if(mode === 'cram') units.sort(function(a, b){ return a.ord - b.ord; });
+    else units.sort(function(a, b){ return b.score - a.score; });
+    var outEng = [];
+    units.forEach(function(u){
+      u.ids.sort(function(a, b){ return (ord[a] || 0) - (ord[b] || 0); });
+      outEng = outEng.concat(u.ids);
+    });
+    return outEng;
+  }
+  var arr = ids.map(function(id){
+    var q = Q[id];
+    return {id:id, sec:q ? q.sec : '', sc:q ? scoreFn(q) : 0};
+  }).sort(function(a, b){ return b.sc - a.sc; });
+  var out = [], lastSec = '';
+  while(arr.length){
+    var pick = 0;
+    for(var i = 0; i < arr.length; i++){
+      if(arr[i].sec !== lastSec){ pick = i; break; }
+    }
+    var it = arr.splice(pick, 1)[0];
+    out.push(it.id);
+    lastSec = it.sec;
+  }
+  return out;
+}
 function buildDaily(s, force){
   var today = dayKey(Date.now());
   var N = state.set.dailyN;
@@ -1221,46 +1557,89 @@ function buildDaily(s, force){
   var pool = BY_S[s];
   var ids = [], cold = false, picked = {}, pickedList = [];
   function pick(id){ if(!picked[id]){ picked[id] = 1; pickedList.push(id); } }
+  // 优先级优先，分数接近且章节名额未满时优先选入选较少的章节，避免整天挤在同一章
+  var daySecCnt = {};
+  var SEC_CAP = Math.max(2, Math.ceil(N*0.3));
+  function takeSmart(list, limit, scoreFn){
+    if(limit <= 0) return;
+    var arr = list.filter(function(q){ return !picked[q.id]; });
+    while(limit > 0 && arr.length){
+      var bi = -1, bs = 0;
+      for(var i = 0; i < arr.length; i++){
+        var q = arr[i];
+        if((daySecCnt[q.sec] || 0) >= SEC_CAP) continue;
+        var sc = scoreFn(q);
+        if(bi < 0){ bi = i; bs = sc; continue; }
+        if(sc > bs + 0.015){ bi = i; bs = sc; }
+        else if(sc > bs - 0.015){
+          var ci = daySecCnt[q.sec] || 0, cb = daySecCnt[arr[bi].sec] || 0;
+          if(ci < cb || (ci === cb && sc > bs)){ bi = i; bs = Math.max(bs, sc); }
+        }
+      }
+      if(bi < 0) break;
+      var it = arr.splice(bi, 1)[0];
+      pick(it.id);
+      daySecCnt[it.sec] = (daySecCnt[it.sec] || 0) + 1;
+      limit--;
+    }
+  }
   if(subjAttempts(s) === 0){
     cold = true;
     ids = coldStartIds(s, N);
   }else{
-    var recentCut = Date.now() - 30*60000;
+    var now = Date.now();
+    var recentCut = now - 6*3600000;
     var fresh = pool.filter(function(q){ var st = state.q[q.id]; return !st || st.last < recentCut; });
-    var usePool = fresh.length >= Math.min(N, Math.ceil(pool.length*0.5)) ? fresh : pool;
-    var targetDue = Math.round(N*0.6), targetNew = Math.round(N*0.25);
-    var targetWrong = N - targetDue - targetNew;
-    var dueList = usePool.filter(function(q){ return dueOf(q) > 0.02; })
-      .sort(function(a,b){ return priorityOf(b) - priorityOf(a); });
-    for(var i = 0; i < dueList.length && pickedList.length < targetDue; i++) pick(dueList[i].id);
+    var usePool = fresh.length >= Math.min(N, Math.ceil(pool.length*0.4)) ? fresh : pool;
+    var dte = daysToExam(s);
+    var newRatio = dte <= 1.5 ? 0.15 : (dte <= 3 ? 0.20 : 0.25);
+    var targetNew = Math.max(1, Math.round(N*newRatio));
+    var targetFrag = Math.max(1, Math.round(N*0.25));
+    var targetDue = Math.max(0, N - targetNew - targetFrag);
+    var dueList = usePool.filter(function(q){
+      var st = state.q[q.id];
+      return st && st.n > 0 && dueOf(q) > 0.02 && !isFragile(q);
+    });
+    takeSmart(dueList, targetDue - pickedList.length, priorityOf);
+    var fragList = usePool.filter(function(q){ return !picked[q.id] && isFragile(q); });
+    var fragGoal = Math.min(N, targetDue + targetFrag);
+    takeSmart(fragList, fragGoal - pickedList.length, function(q){
+      var st = state.q[q.id];
+      return priorityOf(q) + ((st && st.lastOk === 0) ? 2 : ((st && (st.peek || 0) > 0) ? 1 : 0));
+    });
     var secs = SUB[s].sections.map(function(x){ return x.id; })
-      .sort(function(a,b){ return secWeak(b) - secWeak(a); });
+      .sort(function(a, b){ return secWeak(b) - secWeak(a); });
     var newCnt = 0;
-    for(var si = 0; si < secs.length && newCnt < targetNew; si++){
-      var nw = usePool.filter(function(q){ var st = state.q[q.id]; return q.sec === secs[si] && !picked[q.id] && (!st || st.n === 0); });
-      shuffle(nw);
-      for(var j = 0; j < nw.length && newCnt < targetNew; j++){ pick(nw[j].id); newCnt++; }
-    }
-    var wrongList = usePool.filter(function(q){ var st = state.q[q.id]; return st && st.wrong > 0 && !picked[q.id]; })
-      .sort(function(a,b){
-        var sa = state.q[a.id], sb = state.q[b.id];
-        var wa = (sa.lastOk ? 0 : 1), wb = (sb.lastOk ? 0 : 1);
-        if(wa !== wb) return wb - wa;
-        return priorityOf(b) - priorityOf(a);
+    var buckets = secs.map(function(sec){
+      var nw = usePool.filter(function(q){
+        var st = state.q[q.id];
+        return q.sec === sec && !picked[q.id] && (!st || st.n === 0);
       });
-    for(var wi = 0; wi < wrongList.length && pickedList.length < targetDue + targetNew + targetWrong && pickedList.length < N; wi++) pick(wrongList[wi].id);
-    var rest = usePool.filter(function(q){ return !picked[q.id]; })
-      .sort(function(a,b){ return priorityOf(b) - priorityOf(a); });
-    for(var ri = 0; ri < rest.length && pickedList.length < N; ri++) pick(rest[ri].id);
-    ids = pickedList;
-    if(ids.length < N){
-      var more = pool.filter(function(q){ return ids.indexOf(q.id) < 0; });
-      shuffle(more);
-      ids = ids.concat(more.slice(0, N - ids.length));
+      shuffle(nw);
+      return nw;
+    });
+    var bIdx = secs.map(function(){ return 0; });
+    while(newCnt < targetNew){
+      var progressed = false;
+      for(var si = 0; si < secs.length && newCnt < targetNew; si++){
+        if(bIdx[si] < buckets[si].length){
+          pick(buckets[si][bIdx[si]].id);
+          bIdx[si]++; newCnt++; progressed = true;
+        }
+      }
+      if(!progressed) break;
     }
-    shuffle(ids);
+    var rest = usePool.filter(function(q){ return !picked[q.id]; })
+      .sort(function(a, b){ return priorityOf(b) - priorityOf(a); });
+    for(var ri = 0; ri < rest.length && pickedList.length < N; ri++) pick(rest[ri].id);
+    if(pickedList.length < N){
+      var more = pool.filter(function(q){ return !picked[q.id]; });
+      shuffle(more);
+      for(var mi = 0; mi < more.length && pickedList.length < N; mi++) pick(more[mi].id);
+    }
+    ids = orderSessionIds(s, pickedList, 'practice');
   }
-  ids = keepListeningOrder(s, ids);
+  if(cold) ids = keepListeningOrder(s, ids);
   state.daily = {date:today, s:s, n:N, ids:ids, done:[], cold:cold};
   save();
   return state.daily;
@@ -1387,12 +1766,41 @@ function topbar(title, right, sub){
     (sub ? '</div>' : '') +
     '<div class="tb-r">' + (right || '') + '</div></header>';
 }
+var tabSliderPrev = null;
 function tabbar(){
   var tabs = [['home','首页',ICON.home],['bank','题库',ICON.bank],['notes','考点',ICON.note],['me','我的',ICON.me]];
-  return '<nav class="tabbar" aria-label="主导航">' + tabs.map(function(t){
+  return '<nav class="tabbar" aria-label="主导航"><div class="tabbar-inner"><span class="tab-slider" aria-hidden="true"></span>' + tabs.map(function(t){
     var on = route.name === t[0];
-    return '<button class="tab ' + (on ? 'on' : '') + '" data-act="tab" data-tab="' + t[0] + '"' + (on ? ' aria-current="page"' : '') + '><span class="tab-ic">' + t[2] + '</span><span>' + t[1] + '</span></button>';
-  }).join('') + '</nav>';
+    return '<button class="tab ' + (on ? 'on' : '') + '" data-act="tab" data-tab="' + t[0] + '" aria-label="' + t[1] + '"' + (on ? ' aria-current="page"' : '') + '><span class="tab-ic" aria-hidden="true">' + t[2] + '</span><span class="sr-only">' + t[1] + '</span></button>';
+  }).join('') + '</div></nav>';
+}
+function positionTabSlider(animate){
+  var bar = document.querySelector('.tabbar');
+  var row = bar && bar.querySelector('.tabbar-inner');
+  var slider = row && row.querySelector('.tab-slider');
+  var on = row && row.querySelector('.tab.on');
+  if(!bar || !row || !slider || !on || !bar.getClientRects().length || !row.offsetWidth) return;
+  var tabW = on.offsetWidth;
+  var pillW = Math.min(62, tabW);
+  var x = on.offsetLeft + (tabW - pillW) / 2;
+  var from = animate ? tabSliderPrev : null;
+  slider.classList.add('no-trans');
+  if(from && (Math.abs(from.x - x) > 0.5 || Math.abs(from.w - pillW) > 0.5)){
+    slider.style.width = from.w + 'px';
+    slider.style.transform = 'translate3d(' + from.x + 'px,0,0)';
+    void slider.offsetWidth;
+    slider.classList.remove('no-trans');
+    requestAnimationFrame(function(){
+      slider.style.width = pillW + 'px';
+      slider.style.transform = 'translate3d(' + x + 'px,0,0)';
+    });
+  }else{
+    slider.style.width = pillW + 'px';
+    slider.style.transform = 'translate3d(' + x + 'px,0,0)';
+    void slider.offsetWidth;
+    slider.classList.remove('no-trans');
+  }
+  tabSliderPrev = {x:x, w:pillW};
 }
 function dockNav(){
   var mid = [['home','首页',ICON.home],['bank','题库',ICON.bank],['notes','考点',ICON.note]];
@@ -1649,6 +2057,7 @@ function bankListHtml(){
     if(ui.filter === 'flag') return !!q.flag;
     return true;
   });
+  if(ui.filter === 'wrong') list.sort(function(a, b){ return priorityOf(b) - priorityOf(a); });
   ui.curList = list.map(function(q){ return q.id; });
   ui.curTitle = FILTER_LABEL[ui.filter];
   if(!list.length) return '<div class="empty">' + (ui.filter === 'wrong' ? '暂无错题' : ui.filter === 'star' ? '还没有收藏' : '没有题目') + '</div>';
@@ -2775,6 +3184,7 @@ function render(keepScroll){
     default: body = viewHome();
   }
   var isTab = MAIN.indexOf(route.name) >= 0;
+  var prevTab = !!LAST_ROUTE_NAME && MAIN.indexOf(LAST_ROUTE_NAME) >= 0;
   app.innerHTML = '<div class="shell r-' + route.name + ' ' + (isTab ? 'with-nav' : 'no-nav') + '">' + body + (isTab ? tabbar() : '') + '</div>' + dockNav();
   document.title = routeTitle() + ' · 复习答题';
   syncZhToggleState();
@@ -2789,6 +3199,8 @@ function render(keepScroll){
   if(route.name === 'result') lastKey = key;
   LAST_ROUTE_NAME = route.name;
   updateTopbarScroll();
+  if(isTab) positionTabSlider(prevTab);
+  else tabSliderPrev = null;
   if(route.name === 'quiz'){ syncQuizAudio(); schedulePrepareNext(); }
   if(LOAD_NOTICE){
     var msg = LOAD_NOTICE; LOAD_NOTICE = '';
@@ -2969,6 +3381,24 @@ function keepListeningOrder(s, ids){
   ids.sort(function(a, b){ return (ord[a] || 0) - (ord[b] || 0); });
   return ids;
 }
+function largestRemainderQuota(total, parts, target){
+  var quota = {}, assigned = 0, rems = [];
+  parts.forEach(function(p){
+    var exact = total ? target * p.n / total : 0;
+    quota[p.key] = Math.floor(exact);
+    assigned += quota[p.key];
+    rems.push({key:p.key, rem:exact - Math.floor(exact), cap:p.n});
+  });
+  var rem = target - assigned;
+  rems.sort(function(a, b){ return b.rem - a.rem; });
+  var gi = 0, guard = 0;
+  while(rem > 0 && rems.length && guard < 500){
+    var it = rems[gi % rems.length];
+    if(quota[it.key] < it.cap){ quota[it.key]++; rem--; }
+    gi++; guard++;
+  }
+  return quota;
+}
 function buildMock(s, kind, n){
   var grad = BY_S[s].filter(function(q){ return q.mode === 'choice' || (q.mode === 'judge' && q.ans); });
   var recentCut = Date.now() - 30*60000;
@@ -2977,36 +3407,28 @@ function buildMock(s, kind, n){
   var target = Math.min(n, src.length);
   if(kind === 'weak'){
     var keyed = src.map(function(q){
-      var w = Math.max(0.01, priorityOf(q) + 0.03);
+      var w = Math.max(0.015, priorityOf(q) + 0.035);
       return {q:q, k: Math.pow(Math.random(), 1/w)};
     });
-    keyed.sort(function(a,b){ return b.k - a.k; });
+    keyed.sort(function(a, b){ return b.k - a.k; });
     return keepListeningOrder(s, keyed.slice(0, target).map(function(x){ return x.q.id; }));
   }
-  var g = {single:[], multi:[], judge:[]};
-  src.forEach(function(q){ g[groupKey(q)].push(q); });
-  var total = src.length;
-  var quota = {}, assigned = 0;
-  ['single','multi','judge'].forEach(function(k){
-    quota[k] = Math.floor(target * g[k].length / total);
-    assigned += quota[k];
+  var secMap = {}, secList = [];
+  SUB[s].sections.forEach(function(se){ secMap[se.id] = []; });
+  src.forEach(function(q){ if(secMap[q.sec]) secMap[q.sec].push(q); });
+  SUB[s].sections.forEach(function(se){
+    if(secMap[se.id].length) secList.push({key:se.id, n:secMap[se.id].length});
   });
-  var rem = target - assigned;
-  var fr = ['single','multi','judge'].map(function(k){
-    return {k:k, f: target * g[k].length / total - quota[k], cap: g[k].length};
-  }).filter(function(x){ return x.cap > quota[x.k] && x.f > 0.0001; })
-    .sort(function(a,b){ return b.f - a.f; });
-  var gi = 0, guard = 0;
-  while(rem > 0 && fr.length && guard < 100){
-    var it = fr[gi % fr.length];
-    if(quota[it.k] < it.cap){ quota[it.k]++; rem--; }
-    gi++; guard++;
+  var quota = largestRemainderQuota(src.length, secList, target);
+  var out = [], got = {};
+  secList.forEach(function(p){
+    var arr = shuffle(secMap[p.key].slice());
+    arr.slice(0, Math.min(quota[p.key] || 0, arr.length)).forEach(function(q){ out.push(q.id); got[q.id] = 1; });
+  });
+  if(out.length < target){
+    var rest = shuffle(src.filter(function(q){ return !got[q.id]; }));
+    for(var i = 0; i < rest.length && out.length < target; i++) out.push(rest[i].id);
   }
-  var out = [];
-  ['single','multi','judge'].forEach(function(k){
-    var arr = shuffle(g[k].slice());
-    arr.slice(0, quota[k]).forEach(function(q){ out.push(q.id); });
-  });
   return keepListeningOrder(s, out);
 }
 function mockSheetBody(){
@@ -3199,8 +3621,8 @@ function buildResultMD(R){
 }
 function buildBackup(){
   return {
-    app:'复习答题H5', v:3, exportedAt:new Date().toISOString(),
-    flow:state.flow, sessions:state.sessions, set:state.set, q:state.q,
+    app:'复习答题H5', v:3, algo:ALGO_VERSION, exportedAt:new Date().toISOString(),
+    flow:state.flow, sessions:state.sessions, set:state.set, q:state.q, qc:state.qc, calib:state.calib,
     daily:state.daily, streak:state.streak, notes:state.notes,
     session:state.session, lastResult:state.lastResult, lastBackupAt:state.lastBackupAt
   };
@@ -3256,11 +3678,12 @@ function exportSheet(kind){
 }
 function importBackup(obj){
   var raw = {
-    q:obj.q, flow:obj.flow, sessions:obj.sessions, daily:obj.daily,
+    algo:obj.algo, q:obj.q, qc:obj.qc, calib:obj.calib, flow:obj.flow, sessions:obj.sessions, daily:obj.daily,
     notes:obj.notes, streak:obj.streak, set:obj.set,
     session:obj.session, lastResult:obj.lastResult, lastBackupAt:obj.lastBackupAt
   };
   state = normalizeState(raw);
+  WEAK_CACHE = null;
   save();
   applySettings();
   resetHome();
@@ -3304,7 +3727,8 @@ function drillSection(secId){
   var qs = BY_S[sec.s].filter(function(q){ return q.sec === secId; })
     .sort(function(a,b){ return priorityOf(b) - priorityOf(a); })
     .slice(0, 10);
-  startSession({s:sec.s, qids:qs.map(function(q){ return q.id; }), mode:'practice', title:'薄弱 · ' + shortSec(secId)});
+  var ids = orderSessionIds(sec.s, qs.map(function(q){ return q.id; }), 'practice');
+  startSession({s:sec.s, qids:ids, mode:'practice', title:'薄弱 · ' + shortSec(secId)});
 }
 function startDaily(){
   var s = mainSubject();
@@ -3318,22 +3742,9 @@ function startDaily(){
   startSession({s:s, qids:remaining, mode:d.cold ? 'diagnose' : 'recommend', title:d.cold ? ('摸底' + d.ids.length + '题') : '今日推荐 · ' + SUB[s].name});
 }
 function startCram(s){
-  var list = BY_S[s].slice(), qs;
-  if(s === 'eng'){
-    var groups = [], map = {};
-    list.forEach(function(q){
-      var k = q.listen || ('single:' + q.id);
-      if(!map[k]){ map[k] = {qs:[], score:0}; groups.push(map[k]); }
-      map[k].qs.push(q);
-      map[k].score = Math.max(map[k].score, cramScore(q));
-    });
-    groups.sort(function(a, b){ return b.score - a.score; });
-    qs = [];
-    groups.forEach(function(g){ qs = qs.concat(g.qs); });
-  }else{
-    qs = list.sort(function(a, b){ return cramScore(b) - cramScore(a); });
-  }
-  startSession({s:s, qids:qs.map(function(q){ return q.id; }), mode:'cram', title:'背题 · ' + SUB[s].name});
+  var list = BY_S[s].slice();
+  var ids = orderSessionIds(s, list.map(function(q){ return q.id; }), 'cram');
+  startSession({s:s, qids:ids, mode:'cram', title:'背题 · ' + SUB[s].name});
 }
 function startSeq(s, idx){
   var qs = BY_S[s];
@@ -3487,14 +3898,21 @@ function handleAct(act, el){
       break;
     }
     case 'practice-list':
-      if(ui.curList.length) startSession({s:ui.curS, qids:ui.curList.slice(), mode:ui.filter === 'wrong' ? 'wrong' : 'practice', title:ui.curTitle || '练习'});
+      if(ui.curList.length){
+        var plIds = ui.curList.slice();
+        if(ui.filter === 'wrong') plIds = orderSessionIds(ui.curS, plIds, 'practice');
+        startSession({s:ui.curS, qids:plIds, mode:ui.filter === 'wrong' ? 'wrong' : 'practice', title:ui.curTitle || '练习'});
+      }
       break;
     case 'seq':
       startSeq(ui.bankS, 0);
       break;
     case 'cram-u13': {
       var u13 = BY_S['eng'].filter(function(q){ return q.sec === 'eng-u1' || q.sec === 'eng-u2' || q.sec === 'eng-u3'; });
-      if(u13.length) startSession({s:'eng', qids:u13.map(function(q){ return q.id; }), mode:'cram', title:'英语 · 前三单元 ' + u13.length + '题'});
+      if(u13.length){
+        var u13ids = orderSessionIds('eng', u13.map(function(q){ return q.id; }), 'cram');
+        startSession({s:'eng', qids:u13ids, mode:'cram', title:'英语 · 前三单元 ' + u13.length + '题'});
+      }
       break;
     }
     case 'mock-open':
@@ -3700,7 +4118,9 @@ function handleAct(act, el){
     case 'redowrong': {
       var R = state.lastResult;
       if(R && R.wrong && R.wrong.length){
-        startSession({s:R.s, qids:R.wrong.map(function(w){ return w.id; }), mode:'wrong', title:'错题重练 · ' + SUB[R.s].name});
+        var rwids = R.wrong.map(function(w){ return w.id; }).sort(function(a, b){ return priorityOf(Q[b]) - priorityOf(Q[a]); });
+        rwids = orderSessionIds(R.s, rwids, 'practice');
+        startSession({s:R.s, qids:rwids, mode:'wrong', title:'错题重练 · ' + SUB[R.s].name});
       }
       break;
     }
@@ -3794,6 +4214,7 @@ function handleAct(act, el){
       confirmSheet('清空全部做题记录和设置？', '清空', function(){
         try{ localStorage.removeItem(KEY); }catch(e){}
         state = defaultState();
+        WEAK_CACHE = null;
         ui = {bankS:'mao', filter:'all', search:'', mock:null, exportInfo:null, curList:[], curS:'mao', curTitle:'', notesS: NOTES_BY[mainSubject()] ? mainSubject() : 'mao', noteSearch:''};
         QUIZ_CACHE = {}; QUIZ_CACHE_N = 0; QUIZ_PRE = null;
         lastKey = ''; LAST_ROUTE_NAME = ''; pushDepth = 0;
@@ -3941,10 +4362,18 @@ document.addEventListener('change', function(e){
   }
 });
 
-/* 顶栏滚动分隔 */
+/* 顶栏滚动投影 / 底栏滑块定位 */
 var appScrollEl = document.getElementById('app');
 if(appScrollEl) appScrollEl.addEventListener('scroll', updateTopbarScroll, {passive:true});
 window.addEventListener('scroll', updateTopbarScroll, {passive:true});
+var tabSliderResizeRaf = 0;
+window.addEventListener('resize', function(){
+  if(tabSliderResizeRaf) cancelAnimationFrame(tabSliderResizeRaf);
+  tabSliderResizeRaf = requestAnimationFrame(function(){
+    tabSliderPrev = null;
+    positionTabSlider(false);
+  });
+}, {passive:true});
 
 /* 自动刷新倒计时 */
 setInterval(function(){
