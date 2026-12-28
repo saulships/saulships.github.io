@@ -1,5 +1,5 @@
 /* 复习答题 PWA Service Worker：导航网络优先，静态资源 stale-while-revalidate；缓存名随构建内容自动变化 */
-const CACHE = 'fuxi-dati-126f0dc8e6';
+const CACHE = 'fuxi-dati-3b0c66b2d0';
 const PRECACHE = [
   './',
   './index.html',
