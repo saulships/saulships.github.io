@@ -66,7 +66,7 @@ button:focus:not(:focus-visible){outline:none}
 h1,h2,h3,p{margin:0}
 svg{display:block;flex:none}
 .shell{min-height:100vh;min-height:100dvh;max-width:var(--col);margin:0 auto;position:relative;background:var(--bg)}
-.shell.with-nav{padding-bottom:calc(52px + var(--sb) + 20px)}
+.shell.with-nav{padding-bottom:calc(66px + var(--sb))}
 @media(min-width:768px){
   body{background:#f3f4f5}
   html[data-theme="dark"] body{background:#101011}
@@ -74,14 +74,18 @@ svg{display:block;flex:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* ===== 顶栏（60px，36px 圆钮） ===== */
-.topbar{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:var(--bg)}
-.topbar.solid{border-bottom:1px solid var(--line)}
+/* ===== 顶栏（60px，36px 圆钮，滚动后出现细分隔和淡出） ===== */
+.topbar{position:sticky;top:0;z-index:20;height:60px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:var(--bg)}
+.topbar:not(.quiz-top)::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--bg),transparent);opacity:0;pointer-events:none;transition:opacity 150ms var(--ease)}
+.topbar.scrolled{box-shadow:0 1px 0 var(--line)}
+.topbar.scrolled:not(.quiz-top)::after{opacity:.9}
 .tb-title{font-size:calc(20px * var(--fs));font-weight:600;letter-spacing:-.01em;padding-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-home .tb-title{font-size:calc(18px * var(--fs))}
 .tb-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
 .tb-l .tb-title{font-size:calc(17px * var(--fs));padding-left:2px}
 .tb-r{display:flex;align-items:center;gap:6px;flex:none}
-.round-btn{width:44px;height:44px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;background:var(--btn-fill);color:var(--text2);box-shadow:var(--shadow);cursor:pointer;transition:filter 150ms var(--ease);flex:none}
+.round-btn{position:relative;width:36px;height:36px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;background:var(--btn-fill);color:var(--text2);box-shadow:var(--shadow);cursor:pointer;transition:filter 150ms var(--ease);flex:none}
+.round-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 .round-btn:active{filter:brightness(.94)}
 @media(hover:hover){.round-btn:hover{filter:brightness(.96)}}
 .round-btn svg{width:20px;height:20px}
@@ -223,20 +227,27 @@ svg{display:block;flex:none}
 .miss-note{font-size:calc(13px * var(--fs));color:var(--amber);background:var(--amber-bg);border-radius:12px;padding:8px 12px}
 
 /* ===== 答题页 ===== */
-.quiz-top{display:flex;align-items:center;gap:6px;padding:0 10px}
-.quiz-title{flex:1;min-width:0;font-size:calc(14px * var(--fs));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.quiz-count{font-size:calc(13px * var(--fs));font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px;text-align:center}
-.quiz-progress{height:3px;background:var(--ctrl);position:sticky;top:64px;z-index:19}
+.quiz-top{display:flex;align-items:center;gap:8px;padding:0 12px;overflow:hidden}
+.quiz-head-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.25}
+.quiz-title{font-size:calc(15px * var(--fs));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quiz-count{font-size:calc(13px * var(--fs));font-weight:500;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.quiz-progress{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ctrl);z-index:2}
 .quiz-progress > i{display:block;height:100%;background:var(--accent);transition:width 300ms var(--ease)}
-.quiz-wrap{padding:14px 16px calc(128px + var(--sb));display:flex;flex-direction:column;gap:12px}
+.quiz-wrap{padding:14px 16px calc(112px + var(--sb));display:flex;flex-direction:column;gap:12px}
 #quiz-answer{display:flex;flex-direction:column;gap:12px}
-.qchips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qhead-row{display:flex;align-items:flex-start;gap:8px}
+.qchips{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .qchips .chip{height:22px;font-size:calc(13px * var(--fs))}
+.qstar{position:relative;flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--ctrl);color:var(--text2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:filter 150ms var(--ease),color 150ms var(--ease),background-color 150ms var(--ease)}
+.qstar::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+.qstar svg{width:18px;height:18px}
+.qstar.on{color:var(--amber);background:var(--amber-bg)}
+.qstar:active{filter:brightness(.94)}
 .qual{font-size:calc(13px * var(--fs));color:var(--amber);background:var(--amber-bg);border-radius:12px;padding:6px 10px}
 .dir-note{font-size:calc(13px * var(--fs));line-height:1.55;color:var(--text2);background:var(--ctrl);border-radius:12px;padding:8px 10px;overflow-wrap:anywhere}
 .dir-note b{color:var(--text);font-weight:600}
 .dir-zh{display:block;margin-top:4px;line-height:1.6;color:var(--text2)}
-.quiz-audio{position:sticky;top:67px;z-index:18;padding:10px 16px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.quiz-audio{position:sticky;top:60px;z-index:18;padding:10px 16px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
 .quiz-audio[hidden]{display:none}
 .audio-title{display:flex;align-items:center;gap:6px;font-size:calc(13px * var(--fs));font-weight:600;color:var(--text);margin-bottom:6px}
 .audio-title:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c-eng);flex:none}
@@ -304,12 +315,14 @@ html[data-theme="dark"] .opt.no .key{color:#0b0b0c}
 .explain{font-size:calc(var(--qfs) - 1px);line-height:1.72;color:var(--text);word-break:break-word;overflow-wrap:anywhere}
 .explain strong,.stem strong,.opt strong{font-weight:600}
 .explain code,.stem code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--ctrl-2);border-radius:4px;padding:0 4px}
-.quiz-actions{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:var(--col);padding:12px 16px calc(14px + var(--sb));background:var(--bg);display:flex;gap:10px;z-index:30}
-.quiz-actions .btn{flex:1}
+.quiz-actions{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:var(--col);padding:18px 16px calc(12px + var(--sb));background:linear-gradient(to bottom,transparent,var(--bg) 26%);display:flex;align-items:center;gap:8px;z-index:30}
+.quiz-actions .btn{flex:1;min-height:48px}
 .quiz-actions .btn.primary{flex:1.4}
-.quiz-actions.mock-actions{gap:8px;padding-left:12px;padding-right:12px}
-.quiz-actions.mock-actions .btn{flex:1;padding:0 12px}
-.quiz-actions.mock-actions .btn.primary{flex:1.25}
+.quiz-actions .btn.quiz-prev{flex:0 0 72px;min-width:72px;background:transparent;color:var(--text2);padding:0 6px}
+.quiz-actions .btn.quiz-prev:active{background:var(--ctrl)}
+.quiz-actions .btn.quiz-prev[disabled]{opacity:.35}
+.quiz-actions.mock-actions{gap:8px;padding-left:16px;padding-right:16px}
+.quiz-actions.mock-actions .btn.primary{flex:1}
 
 /* ===== 底部弹层（开500ms / 关300ms ease-in-out） ===== */
 #sheet-root .overlay{position:fixed;inset:0;background:var(--overlay);z-index:50;opacity:0;transition:opacity 150ms var(--ease)}
@@ -322,7 +335,8 @@ html[data-theme="dark"] .opt.no .key{color:#0b0b0c}
 .grab{width:48px;height:4px;border-radius:99px;background:var(--grab);margin:12px auto 2px;flex:none}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 6px;flex:none}
 .sheet-title{font-size:calc(17px * var(--fs));font-weight:600}
-.sheet-body{padding:6px 16px 20px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet-body{padding:6px 16px 20px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1;min-height:0}
+.sheet-foot{flex:none;padding:10px 16px 12px;border-top:1px solid var(--line);background:var(--bg)}
 .legend{display:flex;gap:14px;font-size:calc(13px * var(--fs));color:var(--text2);margin-bottom:10px;padding:0 2px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .lgs{width:10px;height:10px;border-radius:4px;display:inline-block;background:var(--ctrl-2)}
@@ -415,11 +429,13 @@ html[data-theme="dark"] .dt{color-scheme:dark}
 .toast{background:var(--fill-inverted);color:var(--on-inverted);font-size:calc(14px * var(--fs));font-weight:500;padding:9px 16px;border-radius:999px;animation:toastIn 200ms var(--ease);max-width:100%;text-align:center}
 @keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-/* ===== 底部标签栏（52px + 安全区，4格带短标签为答题场景有意偏离） ===== */
+/* ===== 底部标签栏（52px + 安全区，4格：首页/题库/考点/我的） ===== */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:var(--col);height:calc(52px + var(--sb));padding-bottom:var(--sb);display:flex;background:var(--bg);z-index:40}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:transparent;color:var(--text2);font-size:calc(13px * var(--fs));font-weight:500;cursor:pointer;padding:4px 0 2px;transition:color 150ms var(--ease)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:transparent;color:var(--text2);font-size:calc(13px * var(--fs));font-weight:500;cursor:pointer;padding:3px 0 1px;transition:color 150ms var(--ease)}
+.tab-ic{width:44px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;transition:background-color 150ms var(--ease)}
 .tab svg{width:22px;height:22px}
 .tab.on{color:var(--text);font-weight:600}
+.tab.on .tab-ic{background:var(--ctrl)}
 .tab:active{opacity:.7}
 /* ===== 知识点 ===== */
 .nsum{font-size:calc(13px * var(--fs));color:var(--text2);padding:0 4px;font-variant-numeric:tabular-nums}
@@ -466,9 +482,9 @@ html[data-theme="dark"] .dt{color-scheme:dark}
   .tabbar{display:none}
   .topbar,.quiz-top{padding-left:max(24px,calc((100% - 768px)/2 + 24px));padding-right:max(24px,calc((100% - 768px)/2 + 24px))}
   .page{max-width:768px;margin:0 auto;padding:4px 24px 16px;gap:14px}
-  .quiz-wrap{max-width:768px;margin:0 auto;padding:18px 24px calc(132px + var(--sb))}
+  .quiz-wrap{max-width:768px;margin:0 auto;padding:18px 24px calc(112px + var(--sb))}
   .quiz-audio{max-width:768px;margin:0 auto;padding:12px 24px 10px}
-  .quiz-actions{left:calc(50% + 36px);width:calc(100% - 72px);max-width:768px;padding:14px 24px 18px}
+  .quiz-actions{left:calc(50% + 36px);width:calc(100% - 72px);max-width:768px;padding:18px 24px calc(12px + var(--sb))}
   .sheet{left:calc(50% + 36px)}
   #toast-root{padding-left:92px}
   .result-hero{padding-top:26px}
@@ -494,7 +510,7 @@ html[data-theme="dark"] .dt{color-scheme:dark}
   .r-home .topbar{padding-left:max(24px,calc((100% - 1152px)/2 + 24px));padding-right:max(24px,calc((100% - 1152px)/2 + 24px))}
   .r-home .page{max-width:1152px;display:grid;grid-template-columns:minmax(0,1fr) 312px;column-gap:24px;align-items:start}
   .r-home .page > *{grid-column:1;min-width:0}
-  .r-home .exam-list{grid-column:2;grid-row:1 / span 12;align-self:start;position:sticky;top:84px}
+  .r-home .exam-list{grid-column:2;grid-row:1 / span 12;align-self:start;position:sticky;top:76px}
 }
 
 /* ===== v2 修复 ===== */
@@ -1252,7 +1268,7 @@ function buildDaily(s, force){
 function ensureDaily(s){ return buildDaily(s, false); }
 
 /* ================= 路由与界面状态 ================= */
-var MAIN = ['home','bank','notes','stats','me'];
+var MAIN = ['home','bank','notes','me'];
 var route = {name:'home'};
 var stack = [];
 var ui = {bankS:'mao', filter:'all', search:'', mock:null, exportInfo:null, curList:[], curS:'mao', curTitle:'', notesS: NOTES_BY[mainSubject()] ? mainSubject() : 'mao', noteSearch:''};
@@ -1263,6 +1279,7 @@ var pushDepth = 0;
 
 function routeToHash(r){
   if(MAIN.indexOf(r.name) >= 0) return '#/' + r.name;
+  if(r.name === 'stats') return '#/stats';
   if(r.name === 'note') return '#/note/' + encodeURIComponent(r.ch || '');
   if(r.name === 'section') return '#/section/' + encodeURIComponent(r.sec || '');
   if(r.name === 'quiz') return '#/quiz';
@@ -1276,6 +1293,7 @@ function routeFromHash(h){
   var p = h.split('/');
   var name = p[0];
   if(MAIN.indexOf(name) >= 0) return {name:name};
+  if(name === 'stats') return {name:'stats'};
   if(name === 'note' && p[1]) return {name:'note', ch:decodeURIComponent(p[1])};
   if(name === 'section' && p[1]) return {name:'section', sec:decodeURIComponent(p[1])};
   if(name === 'quiz') return {name:'quiz'};
@@ -1290,12 +1308,14 @@ function validRoute(r){
   if(r.name === 'quiz') return state.session ? r : {name:'home'};
   if(r.name === 'result') return state.lastResult ? r : {name:'home'};
   if(r.name === 'q') return Q[r.qid] ? r : {name:'home'};
+  if(r.name === 'stats') return r;
   if(MAIN.indexOf(r.name) >= 0) return r;
   return {name:'home'};
 }
 function setStackFor(r){
   if(r.name === 'note') stack = [{name:'notes'}];
   else if(r.name === 'section') stack = [{name:'bank'}];
+  else if(r.name === 'stats') stack = [{name:'me'}];
   else stack = [];
 }
 function initRoute(){
@@ -1310,6 +1330,7 @@ function pushRoute(r, replace){
   if(MAIN.indexOf(r.name) >= 0) stack = [];
   else if(r.name === 'section') stack = [{name:'bank'}];
   else if(r.name === 'note') stack = [{name:'notes'}];
+  else if(r.name === 'stats') stack = [{name:'me'}];
   else stack = [];
   var prevName = route && route.name;
   if(prevName === 'quiz' && r.name !== 'quiz' && state.session) pauseSession(state.session);
@@ -1367,14 +1388,14 @@ function topbar(title, right, sub){
     '<div class="tb-r">' + (right || '') + '</div></header>';
 }
 function tabbar(){
-  var tabs = [['home','首页',ICON.home],['bank','题库',ICON.bank],['notes','知识点',ICON.note],['stats','统计',ICON.chart],['me','我的',ICON.me]];
+  var tabs = [['home','首页',ICON.home],['bank','题库',ICON.bank],['notes','考点',ICON.note],['me','我的',ICON.me]];
   return '<nav class="tabbar" aria-label="主导航">' + tabs.map(function(t){
     var on = route.name === t[0];
-    return '<button class="tab ' + (on ? 'on' : '') + '" data-act="tab" data-tab="' + t[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></button>';
+    return '<button class="tab ' + (on ? 'on' : '') + '" data-act="tab" data-tab="' + t[0] + '"' + (on ? ' aria-current="page"' : '') + '><span class="tab-ic">' + t[2] + '</span><span>' + t[1] + '</span></button>';
   }).join('') + '</nav>';
 }
 function dockNav(){
-  var mid = [['home','首页',ICON.home],['bank','题库',ICON.bank],['notes','知识点',ICON.note],['stats','统计',ICON.chart]];
+  var mid = [['home','首页',ICON.home],['bank','题库',ICON.bank],['notes','考点',ICON.note]];
   function item(t){
     var on = route.name === t[0];
     return '<button class="dock-i ' + (on ? 'on' : '') + '" data-act="tab" data-tab="' + t[0] + '" aria-label="' + t[1] + '"' + (on ? ' aria-current="page"' : '') + '><span class="dock-ic">' + t[2] + '</span><span class="dock-tip">' + t[1] + '</span></button>';
@@ -1394,6 +1415,11 @@ function setScrollY(y){
   }else window.scrollTo(0, y);
 }
 function scrollTop0(){ setScrollY(0); }
+function updateTopbarScroll(){
+  var on = getScrollY() > 4;
+  var bars = document.querySelectorAll('.topbar');
+  for(var i = 0; i < bars.length; i++) bars[i].classList.toggle('scrolled', on);
+}
 function seg(k, val, opts, label){
   return '<div class="seg" role="radiogroup" aria-label="' + esc(label || '选项') + '">' + opts.map(function(o){
     var on = String(o.v) === String(val);
@@ -1472,8 +1498,7 @@ function viewHome(){
   var d = ensureDaily(main);
   var doneDaily = d.ids.filter(function(id){ return d.done.indexOf(id) >= 0; }).length;
   var today = todayStats();
-  var themeLabel = state.set.theme === 'auto' ? '跟随系统' : (state.set.theme === 'dark' ? '深色' : '浅色');
-  var html = topbar('复习答题', '<button class="round-btn" data-act="theme-toggle" aria-label="切换主题（当前' + themeLabel + '）">' + (isDarkEffective() ? ICON.sun : ICON.moon) + '</button>');
+  var html = topbar('复习答题');
   html += '<main class="page view">';
 
   if(state.session){
@@ -2100,7 +2125,10 @@ function quizBaseHtml(q, a, S, isMock, isCram){
   if(q.tag) chips += '<span class="chip ' + tagCls(q.tag) + '">' + esc(q.tag) + '</span>';
   if(q.flag) chips += '<span class="chip ' + flagCls(q.flag) + '">' + esc(q.flag) + '</span>';
   if(lg && lg.dirZh) chips += '<button type="button" class="zh-toggle" data-act="toggle-zh" aria-pressed="' + (state.set.zh ? 'true' : 'false') + '" aria-label="显示或隐藏中文译文">译文</button>';
-  html += '<div class="qchips">' + chips + '</div>';
+  var stQ = state.q && state.q[q.id];
+  var starOn = !!(stQ && stQ.star);
+  var starBtn = '<button type="button" class="qstar' + (starOn ? ' on' : '') + '" id="quiz-star-btn" data-act="quiz-star" aria-label="' + (starOn ? '取消收藏' : '收藏') + '" aria-pressed="' + (starOn ? 'true' : 'false') + '">' + quizStarInner(q) + '</button>';
+  html += '<div class="qhead-row"><div class="qchips">' + chips + '</div>' + starBtn + '</div>';
   if(lg && lg.dir) html += '<div class="dir-note"><b>Directions：</b>' + esc(lg.dir) + (lg.dirZh ? '<span class="dir-zh"><b>译文：</b>' + esc(lg.dirZh) + '</span>' : '') + '</div>';
   if(q.type === 'judge' && q.qual) html += '<div class="qual">提示：' + esc(q.qual) + '</div>';
   if(q.flag === '原作答答错' && q.orig) html += '<div class="qual">原作答：' + esc(q.orig) + '</div>';
@@ -2217,12 +2245,11 @@ function quizActionsHtml(){
       : '<button class="btn line danger" data-act="cram-no">不会</button><button class="btn primary" data-act="cram-yes">会了</button>';
   }else if(isMock){
     if(idx >= len - 1){
-      actions = '<button class="btn line" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
+      actions = '<button class="btn quiz-prev" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
         '<button class="btn primary block" data-act="mock-submit">交卷</button>';
     }else{
-      actions = '<button class="btn line" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
-        '<button class="btn primary" data-act="next">下一题</button>' +
-        '<button class="btn line" data-act="mock-submit">交卷</button>';
+      actions = '<button class="btn quiz-prev" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
+        '<button class="btn primary" data-act="next">下一题</button>';
     }
   }else if(answered){
     actions = '<button class="btn primary block" data-act="next">' + (idx >= len-1 ? '完成' : '下一题') + '</button>';
@@ -2395,12 +2422,11 @@ function viewQuiz(){
   var cntText = quizCountText(S), cntAria = quizCountAria(S);
   var html = '<header class="topbar quiz-top">' +
     '<button class="round-btn" data-act="quiz-exit" aria-label="退出练习">' + ICON.close + '</button>' +
-    '<h1 class="quiz-title">' + esc(S.title) + '</h1>' +
-    '<div class="quiz-count" id="quiz-count" aria-label="' + cntAria + '">' + cntText + '</div>' +
-    '<button class="round-btn" id="quiz-star-btn" data-act="quiz-star" aria-label="' + (st && st.star ? '取消收藏' : '收藏') + '" aria-pressed="' + (st && st.star ? 'true' : 'false') + '">' + quizStarInner(q) + '</button>' +
+    '<div class="quiz-head-main"><h1 class="quiz-title">' + esc(S.title) + '</h1>' +
+    '<div class="quiz-count" id="quiz-count" aria-label="' + cntAria + '">' + cntText + '</div></div>' +
     '<button class="round-btn" data-act="quiz-card" aria-label="答题卡">' + ICON.grid + '</button>' +
+    '<div class="quiz-progress" id="quiz-prog-wrap" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i id="quiz-prog" style="width:' + pct + '%"></i></div>' +
   '</header>';
-  html += '<div class="quiz-progress" id="quiz-prog-wrap" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i id="quiz-prog" style="width:' + pct + '%"></i></div>';
   html += '<div class="quiz-audio" id="quiz-audio" hidden></div>';
   html += '<main class="quiz-wrap view" id="quiz-body" tabindex="-1">' + quizBodyHtml() + '</main>';
   html += '<div class="quiz-actions' + (S.mode === 'mock' ? ' mock-actions' : '') + '" id="quiz-actions">' + quizActionsHtml() + '</div>';
@@ -2481,7 +2507,7 @@ function viewStats(){
   var days = last7();
   var maxN = Math.max.apply(null, days.map(function(d){ return d.n; }).concat([1]));
   var todayKey = dayKey(Date.now());
-  var html = topbar('统计');
+  var html = topbar('统计', '', true);
   html += '<main class="page view">';
 
   html += '<div class="kpi-grid">' +
@@ -2547,6 +2573,7 @@ function viewMe(){
   html += '<div class="data-note" id="backup-note">' + backupNoteHtml() + '</div>';
 
   html += '<section class="card list-card">' +
+    '<button class="lcell" data-act="tab" data-tab="stats">' + ICON.chart + '<span>学习统计</span><em>查看</em></button>' +
     '<button class="lcell" data-act="export-csv">' + ICON.down + '<span>导出CSV记录</span><em>' + state.flow.length + ' 条</em></button>' +
     '<button class="lcell" data-act="export-json">' + ICON.save + '<span>导出JSON备份</span></button>' +
     '<button class="lcell" data-act="copy-csv">' + ICON.copy + '<span>复制记录</span></button>' +
@@ -2624,7 +2651,7 @@ function viewNotes(){
   var s = ui.notesS;
   if(!NOTES_BY[s]) s = 'mao';
   var subj = NOTES_BY[s];
-  var html = topbar('知识点');
+  var html = topbar('考点');
   html += '<main class="page view">';
   html += '<div class="seg" role="radiogroup" aria-label="知识点科目">' + NOTES.subjects.map(function(x){
     var on = x.id === s;
@@ -2686,7 +2713,7 @@ function routeTitle(){
   switch(route.name){
     case 'home': return '复习答题';
     case 'bank': return '题库';
-    case 'notes': return '知识点';
+    case 'notes': return '考点';
     case 'note': { var c = NOTE_CH[route.ch]; return c ? c.name : '知识点'; }
     case 'section': { var sec = SEC[route.sec]; return sec ? shortSec(sec.id) : '章节'; }
     case 'stats': return '统计';
@@ -2727,6 +2754,7 @@ function captureNoteOpenState(){
 function render(keepScroll){
   var app = document.getElementById('app');
   if(!app) return;
+  if(route.name !== LAST_ROUTE_NAME && document.querySelector('#sheet-root .sheet')) closeSheet(true);
   var y = getScrollY();
   var sameRoute = LAST_ROUTE_NAME === route.name;
   captureNoteOpenState();
@@ -2760,6 +2788,7 @@ function render(keepScroll){
   }
   if(route.name === 'result') lastKey = key;
   LAST_ROUTE_NAME = route.name;
+  updateTopbarScroll();
   if(route.name === 'quiz'){ syncQuizAudio(); schedulePrepareNext(); }
   if(LOAD_NOTICE){
     var msg = LOAD_NOTICE; LOAD_NOTICE = '';
@@ -2827,7 +2856,8 @@ function openSheet(title, bodyHtml, opts){
   root.innerHTML = '<div class="overlay" data-act="sheet-close"></div>' +
     '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"><div class="grab" aria-hidden="true"></div>' +
     '<div class="sheet-head"><div class="sheet-title" id="sheet-title">' + esc(title) + '</div><button type="button" class="round-btn" data-act="sheet-close" aria-label="关闭">' + ICON.close + '</button></div>' +
-    '<div class="sheet-body">' + bodyHtml + '</div></div>';
+    '<div class="sheet-body">' + bodyHtml + '</div>' +
+    (opts.foot ? '<div class="sheet-foot">' + opts.foot + '</div>' : '') + '</div>';
   syncZhToggleState();
   document.body.classList.add('modal-open');
   setBackgroundInert(true);
@@ -2899,10 +2929,11 @@ function openCard(){
       ? '<span><i class="lgs ok"></i>会</span><span><i class="lgs no"></i>不会</span><span><i class="lgs cur"></i>当前</span><span><i class="lgs"></i>未做</span>'
       : '<span><i class="lgs ok"></i>对</span><span><i class="lgs no"></i>错</span><span><i class="lgs cur"></i>当前</span><span><i class="lgs"></i>未做</span>';
   var html = '<div class="legend">' + legend + '</div>';
+  var foot = '';
   if(S.mode === 'mock'){
     var selN = 0;
     S.qids.forEach(function(id){ if(S.ans[id] || (S.sel && S.sel[id])) selN++; });
-    html += '<button type="button" class="btn primary block card-submit" data-act="mock-submit">交卷（已选' + selN + '/' + S.qids.length + '）</button>';
+    foot = '<button type="button" class="btn primary block" data-act="mock-submit">交卷（已选' + selN + '/' + S.qids.length + '）</button>';
   }
   var cgCard = S.mode === 'mock' ? null : groupBlockAt(S, S.idx);
   groups.forEach(function(g){
@@ -2919,7 +2950,7 @@ function openCard(){
     }).join('');
     html += '</div></div>';
   });
-  openSheet('答题卡', html);
+  openSheet('答题卡', html, foot ? {foot: foot} : undefined);
   requestAnimationFrame(function(){
     var cur = document.querySelector('#sheet-root .cgrid-i.cur');
     if(cur && cur.scrollIntoView){ try{ cur.scrollIntoView({block:'center'}); }catch(e){} }
@@ -3630,7 +3661,11 @@ function handleAct(act, el){
       qs.star = qs.star ? 0 : 1;
       save();
       var sbtn = document.getElementById('quiz-star-btn');
+      delete QUIZ_CACHE['p:' + q.id];
+      delete QUIZ_CACHE['c:' + q.id];
+      if(QUIZ_PRE && QUIZ_PRE.qid === q.id) QUIZ_PRE = null;
       if(sbtn){
+        sbtn.className = 'qstar' + (qs.star ? ' on' : '');
         sbtn.innerHTML = quizStarInner(q);
         sbtn.setAttribute('aria-pressed', qs.star ? 'true' : 'false');
         sbtn.setAttribute('aria-label', qs.star ? '取消收藏' : '收藏');
@@ -3905,6 +3940,11 @@ document.addEventListener('change', function(e){
     rd.readAsText(f, 'utf-8');
   }
 });
+
+/* 顶栏滚动分隔 */
+var appScrollEl = document.getElementById('app');
+if(appScrollEl) appScrollEl.addEventListener('scroll', updateTopbarScroll, {passive:true});
+window.addEventListener('scroll', updateTopbarScroll, {passive:true});
 
 /* 自动刷新倒计时 */
 setInterval(function(){
