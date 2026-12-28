@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --retry-delay 2 "https://aka.doubaocdn.com/s/oQsgTOsdAU" -o /tmp/pwa-site.zip
+          curl -fsSL --retry 3 --retry-delay 2 "https://aka.doubaocdn.com/s/hfLjUzdF5Q" -o /tmp/pwa-site.zip
           unzip -q -o /tmp/pwa-site.zip -d .
           ls -la
           ls -la icons
@@ -33,6 +33,6 @@ jobs:
           if git diff --cached --quiet; then
             echo 'no change'
           else
-            git commit -m "Update review PWA v14 (fresh M ao chapter ids)"
+            git commit -m "Update review PWA v15 (Mao chapters match 2023 TOC)"
             git push
           fi
