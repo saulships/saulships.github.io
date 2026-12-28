@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --retry-delay 2 "https://aka.doubaocdn.com/s/nleFR3beJd" -o /tmp/pwa-site.zip
+          curl -fsSL --retry 3 --retry-delay 2 "https://aka.doubaocdn.com/s/B39yWOnXzI" -o /tmp/pwa-site.zip
           unzip -q -o /tmp/pwa-site.zip -d .
           ls -la
           ls -la icons
@@ -33,6 +33,6 @@ jobs:
           if git diff --cached --quiet; then
             echo 'no change'
           else
-            git commit -m "Deploy 复习答题 PWA v10（听力按段同屏分组）"
+            git commit -m "Deploy 复习答题 PWA v11（毛概扩充至150题）"
             git push
           fi
