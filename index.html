@@ -307,6 +307,9 @@ html[data-theme="dark"] .opt.no .key{color:#0b0b0c}
 .quiz-actions{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:var(--col);padding:12px 16px calc(14px + var(--sb));background:var(--bg);display:flex;gap:10px;z-index:30}
 .quiz-actions .btn{flex:1}
 .quiz-actions .btn.primary{flex:1.4}
+.quiz-actions.mock-actions{gap:8px;padding-left:12px;padding-right:12px}
+.quiz-actions.mock-actions .btn{flex:1;padding:0 12px}
+.quiz-actions.mock-actions .btn.primary{flex:1.25}
 
 /* ===== 底部弹层（开500ms / 关300ms ease-in-out） ===== */
 #sheet-root .overlay{position:fixed;inset:0;background:var(--overlay);z-index:50;opacity:0;transition:opacity 150ms var(--ease)}
@@ -1773,6 +1776,16 @@ function advance(){
   if(!syncQuizDom(1)) render();
   scrollTop0();
 }
+function retreatMock(){
+  var S = state.session;
+  if(!S || S.mode !== 'mock' || S.idx <= 0) return;
+  checkpointSession(S, S.qids[S.idx]);
+  S.idx--;
+  S.qStart = Date.now();
+  saveSoon();
+  if(!syncQuizDom(-1)) render();
+  scrollTop0();
+}
 function cramAnswer(q, ok){
   var S = state.session;
   if(!S || !q || S.ans[q.id]) return;
@@ -1932,16 +1945,23 @@ function cramGroupAnswer(cg, ok){
 }
 function mockSelect(q, key){
   var S = state.session;
-  if(!S) return;
+  if(!S || S.mode !== 'mock') return;
   checkpointSession(S, q.id);
   var cur = S.sel[q.id] || '';
   if(isMulti(q)){
     S.sel[q.id] = cur.indexOf(key) >= 0 ? cur.replace(key, '') : (cur + key).split('').sort().join('');
   }else{
-    S.sel[q.id] = key;
+    S.sel[q.id] = cur === key ? '' : key;
   }
   saveSoon();
   patchOptionSelection();
+  var opts = document.querySelectorAll('#quiz-body .opt[data-act="opt"]');
+  for(var i = 0; i < opts.length; i++){
+    var on = (S.sel[q.id] || '').indexOf(opts[i].dataset.k) >= 0;
+    var qq = Q[opts[i].dataset.qid];
+    var base = qq && qq.mode === 'judge' ? (opts[i].dataset.k === 'T' ? '正确' : '错误') : (opts[i].dataset.k + ' ' + stripMd(((qq && qq.opts) || []).filter(function(o){ return o.k === opts[i].dataset.k; }).map(function(o){ return o.t; }).join('')));
+    opts[i].setAttribute('aria-label', base + (on ? '，已选' : ''));
+  }
 }
 function submitMock(){
   var S = state.session;
@@ -2197,9 +2217,12 @@ function quizActionsHtml(){
       : '<button class="btn line danger" data-act="cram-no">不会</button><button class="btn primary" data-act="cram-yes">会了</button>';
   }else if(isMock){
     if(idx >= len - 1){
-      actions = '<button class="btn primary block" data-act="mock-submit">交卷</button>';
+      actions = '<button class="btn line" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
+        '<button class="btn primary block" data-act="mock-submit">交卷</button>';
     }else{
-      actions = '<button class="btn line" data-act="mock-submit">交卷</button><button class="btn primary" data-act="next">下一题</button>';
+      actions = '<button class="btn line" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
+        '<button class="btn primary" data-act="next">下一题</button>' +
+        '<button class="btn line" data-act="mock-submit">交卷</button>';
     }
   }else if(answered){
     actions = '<button class="btn primary block" data-act="next">' + (idx >= len-1 ? '完成' : '下一题') + '</button>';
@@ -2380,7 +2403,7 @@ function viewQuiz(){
   html += '<div class="quiz-progress" id="quiz-prog-wrap" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i id="quiz-prog" style="width:' + pct + '%"></i></div>';
   html += '<div class="quiz-audio" id="quiz-audio" hidden></div>';
   html += '<main class="quiz-wrap view" id="quiz-body" tabindex="-1">' + quizBodyHtml() + '</main>';
-  html += '<div class="quiz-actions" id="quiz-actions">' + quizActionsHtml() + '</div>';
+  html += '<div class="quiz-actions' + (S.mode === 'mock' ? ' mock-actions' : '') + '" id="quiz-actions">' + quizActionsHtml() + '</div>';
   return html;
 }
 
@@ -2411,6 +2434,9 @@ function viewResult(){
   }
 
   html += '<div class="act-row" style="flex-direction:column">';
+  if(R.qids && R.qids.length){
+    html += '<button class="btn primary block" data-act="export-md">导出Markdown解析（全部 ' + R.qids.length + ' 题）</button>';
+  }
   if(unN){
     html += '<button class="btn primary block" data-act="resume-unanswered">继续未做（' + unN + '）</button>';
   }
@@ -3004,6 +3030,142 @@ function buildCSV(){
   }).filter(Boolean);
   return '\uFEFF' + [head].concat(rows).map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
 }
+function mdClean(t){
+  return String(t == null ? '' : t)
+    .replace(/\r\n?/g, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?strong>/gi, '**')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+function resultMDName(R){
+  var d = new Date(Number(R.t) || Date.now());
+  var ds = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  var sub = SUB[R.s] ? SUB[R.s].name : '答题';
+  var kind = R.mode === 'mock' ? (R.mockKind === 'weak' ? '弱项卷' : '标准卷') : ((MODE_LABEL[R.mode] || '练习').replace(/\s+/g, ''));
+  return sub + '-' + kind + '-答题解析-' + ds + '.md';
+}
+function buildResultMD(R){
+  if(!R || !R.qids || !R.qids.length) return '';
+  var subj = SUB[R.s] ? SUB[R.s].name : '';
+  var wrongById = {};
+  (R.wrong || []).forEach(function(w){ wrongById[w.id] = w; });
+  var unById = {};
+  (R.unansweredIds || []).forEach(function(id){ unById[id] = 1; });
+  var pct = R.total ? Math.round(R.ok / R.total * 100) : 0;
+  var lines = [];
+  lines.push('# ' + mdClean(R.title || '答题解析'));
+  lines.push('');
+  lines.push('- 科目：' + subj);
+  lines.push('- 模式：' + (MODE_LABEL[R.mode] || '练习') + (R.mode === 'mock' ? ' · ' + (R.mockKind === 'weak' ? '弱项卷' : '标准卷') : ''));
+  lines.push('- 时间：' + fmtDT(Number(R.t) || Date.now()));
+  lines.push('- 成绩：答对 ' + R.ok + ' / ' + R.total + '，正确率 ' + pct + '%' + (R.unanswered ? '，未答 ' + R.unanswered : ''));
+  lines.push('- 用时：' + fmtDur(R.ms));
+  lines.push('');
+  if(R.wrong && R.wrong.length){
+    lines.push('## 错题索引');
+    lines.push('');
+    R.wrong.forEach(function(w, i){
+      var q = Q[w.id];
+      var pos = R.qids.indexOf(w.id) + 1;
+      if(!q || !pos) return;
+      lines.push((i + 1) + '. 第' + pos + '题：我的答案 ' + mdClean(myLabel(q, w.my, w.peek)) + '；正确答案 ' + mdClean(correctDisplay(q)));
+    });
+    lines.push('');
+  }
+  lines.push('## 逐题解析');
+  lines.push('');
+  R.qids.forEach(function(id, i){
+    var q = Q[id];
+    if(!q) return;
+    var w = wrongById[id];
+    var un = !!unById[id];
+    var status = w ? '答错' : (un ? '未答' : '答对');
+    var my = '';
+    if(R.mode === 'cram') my = w ? '不会' : '会';
+    else if(w) my = myLabel(q, w.my, w.peek);
+    else if(un) my = '未作答';
+    else my = q.mode === 'self' ? '自评：对' : correctDisplay(q);
+    lines.push('### 第' + (i + 1) + '题 · ' + status);
+    lines.push('');
+    lines.push('**题型：** ' + typeLabel(q) + (q.tag ? ' · ' + mdClean(q.tag) : '') + (q.flag ? ' · ' + mdClean(q.flag) : ''));
+    if(q.sec && SEC[q.sec]) lines.push('**章节：** ' + mdClean(SEC[q.sec].name));
+    lines.push('');
+    lines.push('**题干**');
+    lines.push('');
+    lines.push(mdClean(q.stem));
+    lines.push('');
+    if(q.stemZh){
+      lines.push('**题干译文**');
+      lines.push('');
+      lines.push(mdClean(q.stemZh));
+      lines.push('');
+    }
+    if(q.opts && q.opts.length){
+      lines.push('**选项**');
+      lines.push('');
+      q.opts.forEach(function(o){
+        lines.push('- **' + mdClean(o.k) + '.** ' + mdClean(o.t));
+        if(o.tZh) lines.push('  - 译文：' + mdClean(o.tZh));
+      });
+      lines.push('');
+    }else if(q.mode === 'judge' && q.ans){
+      lines.push('**选项**');
+      lines.push('');
+      lines.push('- 正确');
+      lines.push('- 错误');
+      lines.push('');
+    }
+    if(q.qual){
+      lines.push('> 提示：' + mdClean(q.qual));
+      lines.push('');
+    }
+    lines.push('**我的答案：** ' + mdClean(my));
+    lines.push('');
+    lines.push('**正确答案：** ' + mdClean(correctDisplay(q)));
+    lines.push('');
+    if(q.flag && q.orig){
+      lines.push('**原作答/原答案：** ' + mdClean(q.orig));
+      lines.push('');
+    }
+    if(q.explain){
+      lines.push('**解析**');
+      lines.push('');
+      lines.push(mdClean(q.explain));
+      lines.push('');
+    }
+    lines.push('---');
+    lines.push('');
+  });
+  var seenListen = {}, listenBlocks = [];
+  R.qids.forEach(function(id){
+    var q = Q[id];
+    if(!q || !q.listen || seenListen[q.listen]) return;
+    var g = listenGroup(q);
+    if(!g) return;
+    seenListen[q.listen] = 1;
+    listenBlocks.push('### ' + mdClean(g.title || q.listen));
+    listenBlocks.push('');
+    if(g.script && g.script.length){
+      listenBlocks.push('**英文原文**');
+      listenBlocks.push('');
+      g.script.forEach(function(p){ listenBlocks.push(mdClean(p)); listenBlocks.push(''); });
+    }
+    if(g.scriptZh && g.scriptZh.length){
+      listenBlocks.push('**中文译文**');
+      listenBlocks.push('');
+      g.scriptZh.forEach(function(p){ listenBlocks.push(mdClean(p)); listenBlocks.push(''); });
+    }
+    listenBlocks.push('---');
+    listenBlocks.push('');
+  });
+  if(listenBlocks.length){
+    lines.push('## 听力原文与译文');
+    lines.push('');
+    lines = lines.concat(listenBlocks);
+  }
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
 function buildBackup(){
   return {
     app:'复习答题H5', v:3, exportedAt:new Date().toISOString(),
@@ -3056,7 +3218,7 @@ function exportSheet(kind){
   var info = ui.exportInfo;
   if(!info) return;
   var previewTxt = info.text.length > 1400 ? info.text.slice(0, 1400) + '\n…' : info.text;
-  openSheet(info.title, '<div class="export-info"><b>' + info.count + '</b> 条记录 · ' + esc(info.name) + '</div>' +
+  openSheet(info.title, '<div class="export-info"><b>' + info.count + '</b> ' + (info.unit || '条记录') + ' · ' + esc(info.name) + '</div>' +
     '<div class="export-acts"><button class="btn primary" data-act="dl-again">下载文件</button>' +
     '<button class="btn line" data-act="copy-export">复制内容</button></div>' +
     '<textarea class="export-preview" readonly>' + esc(previewTxt) + '</textarea>');
@@ -3427,6 +3589,10 @@ function handleAct(act, el){
       if(q) cramAnswer(q, act === 'cram-yes');
       break;
     }
+    case 'prev': {
+      if(S && S.mode === 'mock') retreatMock();
+      break;
+    }
     case 'next': {
       if(!S) break;
       q = curQ();
@@ -3534,6 +3700,18 @@ function handleAct(act, el){
         toast('已恢复默认时间');
       });
       break;
+    case 'export-md': {
+      var RM = state.lastResult;
+      if(!RM || !RM.qids || !RM.qids.length){ toast('暂无结果可导出'); break; }
+      var mdTxt = buildResultMD(RM);
+      if(!mdTxt){ toast('没有可导出的内容'); break; }
+      var mname = resultMDName(RM);
+      var mdDl = downloadText(mname, mdTxt, 'text/markdown;charset=utf-8');
+      ui.exportInfo = {kind:'md', title:'导出Markdown解析', name:mname, text:mdTxt, count:RM.qids.length, unit:'题'};
+      exportSheet('md');
+      if(!mdDl) toast('下载未触发，可在弹层中复制内容');
+      break;
+    }
     case 'export-csv': {
       if(!state.flow.length){ toast('暂无做题记录'); break; }
       var csv = buildCSV();
@@ -3556,7 +3734,7 @@ function handleAct(act, el){
     }
     case 'dl-again':
       if(ui.exportInfo){
-        var okDl = downloadText(ui.exportInfo.name, ui.exportInfo.text, ui.exportInfo.kind === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8');
+        var okDl = downloadText(ui.exportInfo.name, ui.exportInfo.text, ui.exportInfo.kind === 'csv' ? 'text/csv;charset=utf-8' : (ui.exportInfo.kind === 'md' ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8'));
         if(ui.exportInfo.kind === 'json') markBackup();
         if(!okDl) toast('下载未触发，请复制内容');
       }
