@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --retry-delay 2 "https://aka.doubaocdn.com/s/wM9nTK1LhM" -o /tmp/pwa-site.zip
+          curl -fsSL --retry 3 --retry-delay 2 "https://aka.doubaocdn.com/s/6jUZ2opPUz" -o /tmp/pwa-site.zip
           unzip -q -o /tmp/pwa-site.zip -d .
           ls -la
           ls -la icons
@@ -33,6 +33,6 @@ jobs:
           if git diff --cached --quiet; then
             echo 'no change'
           else
-            git commit -m "Update review PWA v16 (mock prev/next and MD export)"
+            git commit -m "Update review PWA v17 (global 4-tab nav, answer page header/actions, answer-sheet submit)"
             git push
           fi
