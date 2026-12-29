@@ -16,12 +16,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Fetch latest index.html
+      - name: Fetch and clean latest index.html
         shell: bash
         run: |
           set -euo pipefail
           curl -fsSL --max-time 60 --retry 2 --retry-delay 2 "https://tcnsdui66t30.doubao.link/app/app_17mrr3chzbv" -o index.html
-          sed -i 's|<base href="/app/app_17mrr3chzbv/">||g' index.html
+          python3 - <<'PY'
+          import re
+          p = 'index.html'
+          s = open(p, encoding='utf-8').read()
+          h = s.find('<head')
+          c = s.find('charset="utf-8"')
+          m = s.rfind('<meta', 0, c)
+          if h != -1 and m != -1:
+              s = s[:h] + '<head>\n' + s[m:]
+          s = re.sub(r' data-inspector-id="[^"]*"', '', s)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('cleaned bytes:', len(s.encode('utf-8')))
+          PY
           ls -la index.html manifest.webmanifest sw.js
       - name: Commit built site
         shell: bash
@@ -33,6 +45,6 @@ jobs:
           if git diff --cached --quiet; then
             echo 'no change'
           else
-            git commit -m "Update review PWA site to latest build"
+            git commit -m "Update review PWA site to clean latest build"
             git push
           fi
