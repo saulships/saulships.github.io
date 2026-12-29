@@ -438,6 +438,7 @@ html[data-theme="dark"] .dt{color-scheme:dark}
 
 /* ===== 弹层内 ===== */
 .mock-field + .mock-field{margin-top:14px}
+.mock-plan{font-size:calc(14px * var(--fs));color:var(--text);font-variant-numeric:tabular-nums}
 .confirm-msg{font-size:calc(15px * var(--fs));line-height:1.6;padding:6px 2px 18px}
 .confirm-acts{display:flex;gap:10px}
 .confirm-acts .btn{flex:1}
@@ -3560,19 +3561,46 @@ function largestRemainderQuota(total, parts, target){
   }
   return quota;
 }
-function buildMock(s, kind, n){
-  var grad = BY_S[s].filter(function(q){ return q.mode === 'choice' || (q.mode === 'judge' && q.ans); });
+function mockPools(s){
+  var singles = [], multis = [];
+  BY_S[s].forEach(function(q){
+    if(q.mode !== 'choice' || !q.ans || !q.opts || q.opts.length !== 4) return;
+    (isMulti(q) ? multis : singles).push(q);
+  });
+  return {single: singles, multi: multis};
+}
+function mockPlan(s){
+  var pools = mockPools(s);
+  var total = 25;
+  var single = Math.min(20, pools.single.length);
+  var multi = Math.min(5, pools.multi.length);
+  var rem = total - single - multi;
+  if(rem > 0){
+    var addS = Math.min(rem, pools.single.length - single);
+    single += addS; rem -= addS;
+    var addM = Math.min(rem, pools.multi.length - multi);
+    multi += addM;
+  }
+  return {single: single, multi: multi, total: single + multi};
+}
+function mockPlanText(s){
+  var p = mockPlan(s);
+  if(!p.total) return '暂无可用题目';
+  if(p.multi) return p.single + ' 单选 + ' + p.multi + ' 多选';
+  return p.single + ' 单选';
+}
+function pickMockGroup(s, pool, count, kind){
+  if(count <= 0 || !pool.length) return [];
   var recentCut = Date.now() - 30*60000;
-  var fresh = grad.filter(function(q){ var st = state.q[q.id]; return !st || st.last < recentCut; });
-  var src = fresh.length >= n ? fresh : grad;
-  var target = Math.min(n, src.length);
+  var fresh = pool.filter(function(q){ var st = state.q[q.id]; return !st || st.last < recentCut; });
+  var src = fresh.length >= count ? fresh : pool.slice();
   if(kind === 'weak'){
     var keyed = src.map(function(q){
       var w = Math.max(0.015, priorityOf(q) + 0.035);
       return {q:q, k: Math.pow(Math.random(), 1/w)};
     });
     keyed.sort(function(a, b){ return b.k - a.k; });
-    return keepListeningOrder(s, keyed.slice(0, target).map(function(x){ return x.q.id; }));
+    return keyed.slice(0, Math.min(count, keyed.length)).map(function(x){ return x.q; });
   }
   var secMap = {}, secList = [];
   SUB[s].sections.forEach(function(se){ secMap[se.id] = []; });
@@ -3580,17 +3608,26 @@ function buildMock(s, kind, n){
   SUB[s].sections.forEach(function(se){
     if(secMap[se.id].length) secList.push({key:se.id, n:secMap[se.id].length});
   });
+  var target = Math.min(count, src.length);
   var quota = largestRemainderQuota(src.length, secList, target);
   var out = [], got = {};
   secList.forEach(function(p){
     var arr = shuffle(secMap[p.key].slice());
-    arr.slice(0, Math.min(quota[p.key] || 0, arr.length)).forEach(function(q){ out.push(q.id); got[q.id] = 1; });
+    arr.slice(0, Math.min(quota[p.key] || 0, arr.length)).forEach(function(q){ out.push(q); got[q.id] = 1; });
   });
   if(out.length < target){
     var rest = shuffle(src.filter(function(q){ return !got[q.id]; }));
-    for(var i = 0; i < rest.length && out.length < target; i++) out.push(rest[i].id);
+    for(var i = 0; i < rest.length && out.length < target; i++) out.push(rest[i]);
   }
-  return keepListeningOrder(s, out);
+  return out;
+}
+function buildMock(s, kind){
+  var pools = mockPools(s), plan = mockPlan(s);
+  var singles = pickMockGroup(s, pools.single, plan.single, kind);
+  var multis = pickMockGroup(s, pools.multi, plan.multi, kind);
+  var ids = singles.concat(multis).map(function(q){ return q.id; });
+  if(s === 'eng') return keepListeningOrder(s, ids);
+  return ids;
 }
 function mockSheetBody(){
   var m = ui.mock;
@@ -3602,15 +3639,12 @@ function mockSheetBody(){
     '<div class="mock-field"><div class="field-l" id="mock-l-kind">卷型</div>' +
     '<div class="seg" role="radiogroup" aria-labelledby="mock-l-kind"><button type="button" role="radio" aria-checked="' + (m.kind === 'std' ? 'true' : 'false') + '" class="seg-i ' + (m.kind === 'std' ? 'on' : '') + '" data-act="mock-set" data-k="kind" data-v="std">标准卷</button>' +
     '<button type="button" role="radio" aria-checked="' + (m.kind === 'weak' ? 'true' : 'false') + '" class="seg-i ' + (m.kind === 'weak' ? 'on' : '') + '" data-act="mock-set" data-k="kind" data-v="weak">弱项卷</button></div></div>' +
-    '<div class="mock-field"><div class="field-l" id="mock-l-n">题量</div>' +
-    '<div class="seg" role="radiogroup" aria-labelledby="mock-l-n">' + [20,30,50].map(function(x){
-      var on = m.n === x;
-      return '<button type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" class="seg-i ' + (on ? 'on' : '') + '" data-act="mock-set" data-k="n" data-v="' + x + '">' + x + '题</button>';
-    }).join('') + '</div></div>' +
+    '<div class="mock-field"><div class="field-l">题量</div>' +
+    '<div class="mock-plan" id="mock-plan">' + esc(mockPlanText(m.s)) + '</div></div>' +
     '<button type="button" class="btn primary block lg" data-act="mock-start" style="margin-top:18px">开始测验</button>';
 }
 function openMockSheet(s){
-  ui.mock = {s:s || ui.bankS || 'mao', kind:'std', n:30};
+  ui.mock = {s:s || ui.bankS || 'mao', kind:'std'};
   openSheet('模拟测验', mockSheetBody());
 }
 
@@ -4094,10 +4128,13 @@ function handleAct(act, el){
       openMockSheet(ui.bankS);
       break;
     case 'mock-set': {
-      if(!ui.mock) ui.mock = {s:ui.bankS, kind:'std', n:30};
+      if(!ui.mock) ui.mock = {s:ui.bankS, kind:'std'};
       var mk = el.dataset.k, mv = el.dataset.v;
-      if(mk === 'n') ui.mock.n = parseInt(mv, 10);
-      else ui.mock[mk] = mv;
+      ui.mock[mk] = mv;
+      if(mk === 's'){
+        var mplan = document.getElementById('mock-plan');
+        if(mplan) mplan.textContent = mockPlanText(mv);
+      }
       var mgrp = el.parentNode;
       if(mgrp && mgrp.classList.contains('seg')){
         var msibs = mgrp.querySelectorAll('.seg-i');
@@ -4110,8 +4147,8 @@ function handleAct(act, el){
       break;
     }
     case 'mock-start': {
-      var m = ui.mock || {s:ui.bankS, kind:'std', n:30};
-      var ids = buildMock(m.s, m.kind, m.n);
+      var m = ui.mock || {s:ui.bankS, kind:'std'};
+      var ids = buildMock(m.s, m.kind);
       if(!ids.length){ toast('没有可判分的题目'); break; }
       closeSheet();
       startSession({s:m.s, qids:ids, mode:'mock', title:SUB[m.s].name + ' · ' + (m.kind === 'weak' ? '弱项卷' : '标准卷'), mockKind:m.kind});
