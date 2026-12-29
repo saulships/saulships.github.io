@@ -83,13 +83,13 @@ svg{display:block;flex:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* ===== 顶栏（ChatGPT Android 对照：44px 胶囊动作 / 14·12 内边距 / 200ms 投影） ===== */
-.topbar{position:sticky;top:0;z-index:20;min-height:var(--topbar-h);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + var(--sat)) 14px 12px;background:var(--bg);transition:box-shadow 200ms var(--ease)}
+.topbar{position:sticky;top:0;z-index:20;min-height:var(--topbar-h);display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:calc(12px + var(--sat)) 14px 12px;background:var(--bg);transition:box-shadow 200ms var(--ease)}
 .topbar.scrolled{box-shadow:var(--topbar-shadow)}
-.tb-title{font-size:calc(19px * var(--fs));font-weight:600;letter-spacing:-.01em;padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.r-home .tb-title{font-size:calc(19px * var(--fs))}
-.tb-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
-.tb-l .tb-title{font-size:calc(17px * var(--fs));padding-left:0}
-.tb-r{display:flex;align-items:center;gap:8px;flex:none}
+.tb-title{width:100%;font-size:calc(17px * var(--fs));font-weight:600;letter-spacing:-.01em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-l,.tb-r{display:flex;align-items:center;min-width:0}
+.tb-l{justify-content:flex-start}
+.tb-r{justify-content:flex-end;gap:8px}
+.tb-c{min-width:0;display:flex;align-items:center;justify-content:center}
 .round-btn{position:relative;width:36px;height:36px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;background:var(--btn-fill);color:var(--text2);box-shadow:var(--shadow);cursor:pointer;transition:filter 150ms var(--ease);flex:none}
 .round-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 .round-btn:active{filter:brightness(.94)}
@@ -101,7 +101,7 @@ svg{display:block;flex:none}
 @media(hover:hover){.topbar .round-btn:hover{background:var(--nav-hover);filter:none}}
 .topbar .round-btn svg{width:24px;height:24px}
 @media(min-width:600px){
-  .topbar{padding-top:calc(10px + var(--sat));padding-bottom:10px;padding-left:20px;padding-right:20px}
+  .topbar{padding-top:calc(10px + var(--sat));padding-bottom:10px;padding-left:20px;padding-right:20px;grid-template-columns:48px minmax(0,1fr) 48px}
   .topbar .round-btn{width:48px;height:48px}
 }
 
@@ -242,9 +242,9 @@ svg{display:block;flex:none}
 .miss-note{font-size:calc(13px * var(--fs));color:var(--amber);background:var(--amber-bg);border-radius:12px;padding:8px 12px}
 
 /* ===== 答题页 ===== */
-.quiz-top{display:flex;align-items:center;gap:8px;overflow:hidden}
-.quiz-head-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.25}
-.quiz-title{font-size:calc(15px * var(--fs));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quiz-top{overflow:hidden}
+.quiz-head-main{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;text-align:center}
+.quiz-title{max-width:100%;font-size:calc(15px * var(--fs));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quiz-count{font-size:calc(13px * var(--fs));font-weight:500;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .quiz-progress{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ctrl);z-index:2}
 .quiz-progress > i{display:block;height:100%;background:var(--accent);transition:width 300ms var(--ease)}
@@ -1761,9 +1761,8 @@ function currentKey(){
 /* ================= 顶部栏 / 底部标签栏 ================= */
 function topbar(title, right, sub){
   return '<header class="topbar">' +
-    (sub ? '<div class="tb-l"><button class="round-btn" data-act="back" aria-label="返回">' + ICON.back + '</button>' : '') +
-    '<h1 class="tb-title">' + esc(title) + '</h1>' +
-    (sub ? '</div>' : '') +
+    '<div class="tb-l">' + (sub ? '<button class="round-btn" data-act="back" aria-label="返回">' + ICON.back + '</button>' : '') + '</div>' +
+    '<div class="tb-c"><h1 class="tb-title">' + esc(title) + '</h1></div>' +
     '<div class="tb-r">' + (right || '') + '</div></header>';
 }
 var tabSliderPrev = null;
@@ -1906,7 +1905,7 @@ function viewHome(){
   var d = ensureDaily(main);
   var doneDaily = d.ids.filter(function(id){ return d.done.indexOf(id) >= 0; }).length;
   var today = todayStats();
-  var html = topbar('复习答题');
+  var html = topbar('复习答题', '<button class="round-btn" data-act="tab" data-tab="stats" aria-label="学习统计">' + ICON.chart + '</button>');
   html += '<main class="page view">';
 
   if(state.session){
@@ -2068,7 +2067,7 @@ function viewBank(){
   var s = ui.bankS, ms = SUB[s];
   var st = subjStats(s);
   var miss = ms.missing || [];
-  var html = topbar('题库');
+  var html = topbar('题库', '<button class="round-btn" data-act="focus-search" data-target="qsearch" aria-label="搜索题目">' + ICON.search + '</button>');
   html += '<main class="page view">';
   html += '<div class="seg" role="radiogroup" aria-label="题库科目">' + SUBJ_ORDER.map(function(x){
     var on = s === x;
@@ -3060,7 +3059,7 @@ function viewNotes(){
   var s = ui.notesS;
   if(!NOTES_BY[s]) s = 'mao';
   var subj = NOTES_BY[s];
-  var html = topbar('考点');
+  var html = topbar('考点', '<button class="round-btn" data-act="focus-search" data-target="note-search" aria-label="搜索知识点">' + ICON.search + '</button>');
   html += '<main class="page view">';
   html += '<div class="seg" role="radiogroup" aria-label="知识点科目">' + NOTES.subjects.map(function(x){
     var on = x.id === s;
@@ -3756,6 +3755,15 @@ function handleAct(act, el){
     case 'tab':
       go({name:el.dataset.tab});
       break;
+    case 'focus-search': {
+      var fi = document.getElementById(el.dataset.target);
+      if(fi){
+        var fbox = fi.closest ? fi.closest('.search') : null;
+        try{ (fbox || fi).scrollIntoView({behavior: prefersReduced() ? 'auto' : 'smooth', block: 'center'}); }catch(e){ try{ (fbox || fi).scrollIntoView(); }catch(e2){} }
+        try{ fi.focus({preventScroll:true}); }catch(e){ try{ fi.focus(); }catch(e2){} }
+      }
+      break;
+    }
     case 'notes-s':
       ui.notesS = el.dataset.s;
       ui.noteSearch = '';
