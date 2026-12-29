@@ -1,3 +1,4 @@
+# sync trigger: remove questions without 4 options
 name: publish-pwa
 
 on:
@@ -45,6 +46,6 @@ jobs:
           if git diff --cached --quiet; then
             echo 'no change'
           else
-            git commit -m "Update review PWA site to clean latest build"
+            git commit -m "Update review PWA bank: remove non-4-option questions"
             git push
           fi
