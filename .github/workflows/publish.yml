@@ -1,4 +1,4 @@
-# sync trigger: English 10-listening mock
+# sync trigger: 线代原卷 mock paper
 name: publish-pwa
 
 on:
@@ -46,6 +46,6 @@ jobs:
           if git diff --cached --quiet; then
             echo 'no change'
           else
-            git commit -m "Update review PWA mock format: English 10 listening 3+3+4"
+            git commit -m "Update review PWA: 线代原卷 fixed paper"
             git push
           fi
