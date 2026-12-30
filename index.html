@@ -3565,21 +3565,28 @@ function balancedMockQuota(secList, target){
   return quota;
 }
 function mockPools(s){
-  var singles = [], multis = [], judges = [], calcs = [];
+  var singles = [], multis = [], judges = [], calcs = [], conv = [], p1 = [], p2 = [];
   BY_S[s].forEach(function(q){
     if(q.mode === 'choice' && q.ans && q.opts && q.opts.length === 4){
-      (isMulti(q) ? multis : singles).push(q);
+      if(s === 'eng'){
+        if(q.sub === 'Conversation') conv.push(q);
+        else if(q.sub === 'Passage 1') p1.push(q);
+        else if(q.sub === 'Passage 2') p2.push(q);
+        else singles.push(q);
+      }else{
+        (isMulti(q) ? multis : singles).push(q);
+      }
     }else if(q.mode === 'judge' && q.ans){
       judges.push(q);
     }else if(q.mode === 'self' && q.type === 'calc'){
       calcs.push(q);
     }
   });
-  return {single: singles, multi: multis, judge: judges, calc: calcs};
+  return {single: singles, multi: multis, judge: judges, calc: calcs, conv: conv, p1: p1, p2: p2};
 }
 function mockBlueprint(s){
   if(s === 'dai') return [{key:'single', n:10}, {key:'judge', n:10}, {key:'calc', n:6}];
-  if(s === 'eng') return [{key:'single', n:20}];
+  if(s === 'eng') return [{key:'conv', n:3}, {key:'p1', n:3}, {key:'p2', n:4}];
   return [{key:'single', n:20}, {key:'multi', n:5}];
 }
 function mockPlan(s){
@@ -3594,10 +3601,11 @@ function mockPlan(s){
   });
   return {parts: parts, total: total};
 }
-var MOCK_PART_LABEL = {single:'单选', multi:'多选', judge:'判断', calc:'计算'};
+var MOCK_PART_LABEL = {single:'单选', multi:'多选', judge:'判断', calc:'计算', conv:'对话', p1:'短文1', p2:'短文2'};
 function mockPlanText(s){
   var p = mockPlan(s);
   if(!p.total) return '暂无可用题目';
+  if(s === 'eng') return p.total + '听力（' + p.parts.map(function(x){ return x.n; }).join('+') + '）';
   return p.parts.map(function(x){ return x.n + MOCK_PART_LABEL[x.key]; }).join('+');
 }
 function mockPrioritized(arr){
