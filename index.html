@@ -1114,6 +1114,7 @@ function matchesQType(q, t){
 }
 function typeLabel(q){
   var k = qTypeKey(q);
+  if(q.type === 'calc') return '计算题';
   if(k === 'single') return '单选题';
   if(k === 'multi') return '多选题';
   if(k === 'subjective') return '主观题';
@@ -2675,6 +2676,8 @@ function quizBodyHtml(){
   if(!isMock){
     if(a) html += '<div id="quiz-answer" role="status" aria-live="polite">' + quizAnswerHtml(q, a) + '</div>';
     else if(q.mode === 'self' && S.rev && S.rev[q.id]) html += '<div id="quiz-answer" role="status" aria-live="polite">' + answerBlockHtml(q) + '</div>';
+  }else if(q.mode === 'self' && (a || (S.rev && S.rev[q.id]))){
+    html += '<div id="quiz-answer" role="status" aria-live="polite">' + (a ? quizAnswerHtml(q, a) : answerBlockHtml(q)) + '</div>';
   }
   if(key) quizCached(key, html);
   return html;
@@ -2725,12 +2728,16 @@ function quizActionsHtml(){
       ? '<button class="btn primary block" data-act="next">' + (idx >= len-1 ? '完成' : '下一题') + '</button>'
       : '<button class="btn line danger" data-act="cram-no">不会</button><button class="btn primary" data-act="cram-yes">会了</button>';
   }else if(isMock){
-    if(idx >= len - 1){
-      actions = '<button class="btn quiz-prev" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
-        '<button class="btn primary block" data-act="mock-submit">交卷</button>';
+    var mockPrev = '<button class="btn quiz-prev" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>';
+    var mockNext = idx >= len - 1
+      ? '<button class="btn primary block" data-act="mock-submit">交卷</button>'
+      : '<button class="btn primary" data-act="next">下一题</button>';
+    if(q.mode === 'self'){
+      if(answered) actions = mockPrev + mockNext;
+      else if(S.rev && S.rev[q.id]) actions = mockPrev + '<button class="btn line" data-act="self-no">没答对</button><button class="btn primary" data-act="self-yes">答对了</button>';
+      else actions = mockPrev + '<button class="btn primary block" data-act="reveal">看答案</button>';
     }else{
-      actions = '<button class="btn quiz-prev" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
-        '<button class="btn primary" data-act="next">下一题</button>';
+      actions = mockPrev + mockNext;
     }
   }else if(answered){
     actions = '<button class="btn primary block" data-act="next">' + (idx >= len-1 ? '完成' : '下一题') + '</button>';
@@ -3562,40 +3569,66 @@ function largestRemainderQuota(total, parts, target){
   return quota;
 }
 function mockPools(s){
-  var singles = [], multis = [];
+  var singles = [], multis = [], judges = [], calcs = [];
   BY_S[s].forEach(function(q){
-    if(q.mode !== 'choice' || !q.ans || !q.opts || q.opts.length !== 4) return;
-    (isMulti(q) ? multis : singles).push(q);
+    if(q.mode === 'choice' && q.ans && q.opts && q.opts.length === 4){
+      (isMulti(q) ? multis : singles).push(q);
+    }else if(q.mode === 'judge' && q.ans){
+      judges.push(q);
+    }else if(q.mode === 'self' && q.type === 'calc'){
+      calcs.push(q);
+    }
   });
-  return {single: singles, multi: multis};
+  return {single: singles, multi: multis, judge: judges, calc: calcs};
+}
+function mockBlueprint(s){
+  if(s === 'dai') return [{key:'single', n:10}, {key:'judge', n:10}, {key:'calc', n:6}];
+  if(s === 'eng') return [{key:'single', n:20}];
+  return [{key:'single', n:20}, {key:'multi', n:5}];
 }
 function mockPlan(s){
-  var pools = mockPools(s);
-  var total = 25;
-  var single = Math.min(20, pools.single.length);
-  var multi = Math.min(5, pools.multi.length);
-  var rem = total - single - multi;
-  if(rem > 0){
-    var addS = Math.min(rem, pools.single.length - single);
-    single += addS; rem -= addS;
-    var addM = Math.min(rem, pools.multi.length - multi);
-    multi += addM;
-  }
-  return {single: single, multi: multi, total: single + multi};
+  var pools = mockPools(s), parts = [], total = 0;
+  mockBlueprint(s).forEach(function(bp){
+    var pool = pools[bp.key] || [];
+    var n = Math.min(bp.n, pool.length);
+    if(n > 0){
+      parts.push({key:bp.key, n:n});
+      total += n;
+    }
+  });
+  return {parts: parts, total: total};
 }
+var MOCK_PART_LABEL = {single:'单选', multi:'多选', judge:'判断', calc:'计算'};
 function mockPlanText(s){
   var p = mockPlan(s);
   if(!p.total) return '暂无可用题目';
-  if(p.multi) return p.single + ' 单选 + ' + p.multi + ' 多选';
-  return p.single + ' 单选';
+  return p.parts.map(function(x){ return x.n + MOCK_PART_LABEL[x.key]; }).join('+');
+}
+function mockPrioritized(arr){
+  var recentCut = Date.now() - 30*60000;
+  var fresh = [], old = [];
+  arr.forEach(function(q){
+    var st = state.q[q.id];
+    if(!st || st.last < recentCut) fresh.push(q); else old.push(q);
+  });
+  fresh = shuffle(fresh);
+  old.sort(function(a, b){
+    var ta = (state.q[a.id] && state.q[a.id].last) || 0;
+    var tb = (state.q[b.id] && state.q[b.id].last) || 0;
+    return ta - tb;
+  });
+  return fresh.concat(old);
 }
 function pickMockGroup(s, pool, count, kind){
   if(count <= 0 || !pool.length) return [];
-  var recentCut = Date.now() - 30*60000;
-  var fresh = pool.filter(function(q){ var st = state.q[q.id]; return !st || st.last < recentCut; });
-  var src = fresh.length >= count ? fresh : pool.slice();
+  var lr = state.lastResult, avoid = {};
+  if(lr && lr.mode === 'mock' && lr.s === s && lr.qids){
+    lr.qids.forEach(function(id){ avoid[id] = 1; });
+  }
+  var base = pool.filter(function(q){ return !avoid[q.id]; });
+  if(base.length < count) base = pool.slice();
   if(kind === 'weak'){
-    var keyed = src.map(function(q){
+    var keyed = base.map(function(q){
       var w = Math.max(0.015, priorityOf(q) + 0.035);
       return {q:q, k: Math.pow(Math.random(), 1/w)};
     });
@@ -3604,28 +3637,29 @@ function pickMockGroup(s, pool, count, kind){
   }
   var secMap = {}, secList = [];
   SUB[s].sections.forEach(function(se){ secMap[se.id] = []; });
-  src.forEach(function(q){ if(secMap[q.sec]) secMap[q.sec].push(q); });
+  base.forEach(function(q){ if(secMap[q.sec]) secMap[q.sec].push(q); });
   SUB[s].sections.forEach(function(se){
     if(secMap[se.id].length) secList.push({key:se.id, n:secMap[se.id].length});
   });
-  var target = Math.min(count, src.length);
-  var quota = largestRemainderQuota(src.length, secList, target);
+  var target = Math.min(count, base.length);
+  var quota = largestRemainderQuota(base.length, secList, target);
   var out = [], got = {};
   secList.forEach(function(p){
-    var arr = shuffle(secMap[p.key].slice());
+    var arr = mockPrioritized(secMap[p.key].slice());
     arr.slice(0, Math.min(quota[p.key] || 0, arr.length)).forEach(function(q){ out.push(q); got[q.id] = 1; });
   });
   if(out.length < target){
-    var rest = shuffle(src.filter(function(q){ return !got[q.id]; }));
+    var rest = mockPrioritized(base.filter(function(q){ return !got[q.id]; }));
     for(var i = 0; i < rest.length && out.length < target; i++) out.push(rest[i]);
   }
   return out;
 }
 function buildMock(s, kind){
-  var pools = mockPools(s), plan = mockPlan(s);
-  var singles = pickMockGroup(s, pools.single, plan.single, kind);
-  var multis = pickMockGroup(s, pools.multi, plan.multi, kind);
-  var ids = singles.concat(multis).map(function(q){ return q.id; });
+  var pools = mockPools(s), plan = mockPlan(s), ids = [];
+  plan.parts.forEach(function(pt){
+    var picked = pickMockGroup(s, pools[pt.key] || [], pt.n, kind);
+    picked.forEach(function(q){ ids.push(q.id); });
+  });
   if(s === 'eng') return keepListeningOrder(s, ids);
   return ids;
 }
@@ -4149,7 +4183,7 @@ function handleAct(act, el){
     case 'mock-start': {
       var m = ui.mock || {s:ui.bankS, kind:'std'};
       var ids = buildMock(m.s, m.kind);
-      if(!ids.length){ toast('没有可判分的题目'); break; }
+      if(!ids.length){ toast('没有可用的题目'); break; }
       closeSheet();
       startSession({s:m.s, qids:ids, mode:'mock', title:SUB[m.s].name + ' · ' + (m.kind === 'weak' ? '弱项卷' : '标准卷'), mockKind:m.kind});
       break;
