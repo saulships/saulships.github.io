@@ -3550,21 +3550,17 @@ function keepListeningOrder(s, ids){
   ids.sort(function(a, b){ return (ord[a] || 0) - (ord[b] || 0); });
   return ids;
 }
-function largestRemainderQuota(total, parts, target){
-  var quota = {}, assigned = 0, rems = [];
-  parts.forEach(function(p){
-    var exact = total ? target * p.n / total : 0;
-    quota[p.key] = Math.floor(exact);
-    assigned += quota[p.key];
-    rems.push({key:p.key, rem:exact - Math.floor(exact), cap:p.n});
-  });
-  var rem = target - assigned;
-  rems.sort(function(a, b){ return b.rem - a.rem; });
-  var gi = 0, guard = 0;
-  while(rem > 0 && rems.length && guard < 500){
-    var it = rems[gi % rems.length];
-    if(quota[it.key] < it.cap){ quota[it.key]++; rem--; }
-    gi++; guard++;
+function balancedMockQuota(secList, target){
+  var quota = {}, left = target, guard = 0;
+  secList.forEach(function(p){ quota[p.key] = 0; });
+  while(left > 0 && guard < 500){
+    var active = secList.filter(function(p){ return quota[p.key] < p.n; });
+    if(!active.length) break;
+    var take = Math.min(left, active.length);
+    var pick = shuffle(active.slice()).slice(0, take);
+    pick.forEach(function(p){ quota[p.key]++; });
+    left -= take;
+    guard++;
   }
   return quota;
 }
@@ -3642,7 +3638,7 @@ function pickMockGroup(s, pool, count, kind){
     if(secMap[se.id].length) secList.push({key:se.id, n:secMap[se.id].length});
   });
   var target = Math.min(count, base.length);
-  var quota = largestRemainderQuota(base.length, secList, target);
+  var quota = balancedMockQuota(secList, target);
   var out = [], got = {};
   secList.forEach(function(p){
     var arr = mockPrioritized(secMap[p.key].slice());
